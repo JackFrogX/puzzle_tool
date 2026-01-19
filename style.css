@@ -163,6 +163,24 @@ input[type="number"] {
     color: var(--text-secondary);
 }
 
+.success-btn {
+    background-color: #059669 !important;
+    color: white !important;
+}
+
+.success-btn:hover {
+    background-color: #047857 !important;
+}
+
+.danger-btn {
+    background-color: #dc2626 !important;
+    color: white !important;
+}
+
+.danger-btn:hover {
+    background-color: #b91d1d !important;
+}
+
 /* Workspace */
 .workspace {
     grid-area: workspace;

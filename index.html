@@ -93,24 +93,78 @@
                 </div>
             </div>
 
+            <!-- SECTION 1: PROJECT & DATA -->
             <div class="tool-section">
-                <h3>Cấu hình chung</h3>
+                <h3>Dữ liệu màn chơi</h3>
                 <div class="control-group">
                     <label>Level (màn)</label>
                     <div style="display: flex; gap: 8px;">
                         <input type="number" id="levelNumber" value="1" min="1" step="1" style="flex: 1;">
-                        <button id="newLevelBtn" class="action-btn"
+                        <button id="newLevelBtn" class="action-btn danger-btn"
                             style="margin-top: 0; width: auto; padding: 6px 12px; white-space: nowrap;">+ Màn
                             mới</button>
                     </div>
                 </div>
-                <div class="control-group" style="margin-top: 10px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <input type="checkbox" id="twoColumnsToggle" style="width: auto;">
-                        <label for="twoColumnsToggle" style="cursor: pointer; font-size: 0.9rem;">Bật 2 cột</label>
+
+                <div style="display: flex; gap: 8px; margin-top: 15px;">
+                    <button id="exportBtn" class="primary-btn success-btn" style="margin-top: 0; flex: 1;">💾
+                        Xuất</button>
+                    <button id="importBtnVisible" class="secondary-btn" style="margin-top: 0; flex: 1;">📂 Nhập</button>
+                    <input type="file" id="importBtn" accept=".json" style="display:none;">
+                </div>
+            </div>
+
+            <!-- SECTION 2: EDITING TOOLS -->
+            <div class="tool-section">
+                <h3>Công cụ biên tập</h3>
+                <div class="tools-grid">
+                    <button class="tool-btn active" data-mode="paint" title="Vẽ mảnh ghép">🖌️ Vẽ</button>
+                    <button class="tool-btn" data-mode="shape" title="Chỉnh giới hạn bảng">📐 Bảng</button>
+                    <button class="tool-btn" data-mode="door" title="Cửa che lấp">🚪 Cửa</button>
+                </div>
+
+                <div id="tool-hints"
+                    style="margin-top: 10px; font-size: 0.85rem; color: #4ade80; background: #1a1a1a; padding: 10px; border-radius: 4px; border-left: 3px solid #4ade80; display: none;">
+                    <!-- Hints -->
+                </div>
+
+                <div class="palette-container" style="margin-top: 15px;">
+                    <label
+                        style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px; display: block;">Màu
+                        sắc mảng miếng:</label>
+                    <div class="palette" id="palette">
+                        <div class="color-swatch active" style="background-color: #FF0000;" data-color="#FF0000"
+                            title="Đỏ"></div>
+                        <div class="color-swatch" style="background-color: #FFD700;" data-color="#FFD700" title="Vàng">
+                        </div>
+                        <div class="color-swatch" style="background-color: #00CC00;" data-color="#00CC00"
+                            title="Xanh lá"></div>
+                        <div class="color-swatch" style="background-color: #0066FF;" data-color="#0066FF"
+                            title="Xanh dương"></div>
+                        <div class="color-swatch" style="background-color: #660099;" data-color="#660099"
+                            title="Tím đậm"></div>
+                        <div class="color-swatch" style="background-color: #FF6600;" data-color="#FF6600" title="Cam">
+                        </div>
+                        <div class="color-swatch" style="background-color: #FFFFFF;" data-color="#FFFFFF" title="Trắng">
+                        </div>
+                        <div class="color-swatch" style="background-color: #8B4513;" data-color="#8B4513" title="Nâu">
+                        </div>
+                        <div class="color-swatch" style="background-color: #FF00FF;" data-color="#FF00FF" title="Hồng">
+                        </div>
+                        <div class="color-swatch" style="background-color: #CC99FF;" data-color="#CC99FF"
+                            title="Tím nhạt"></div>
+                        <div class="color-swatch" style="background-color: #00CED1;" data-color="#00CED1"
+                            title="Xanh ngọc"></div>
+                        <div class="color-swatch" style="background-color: #808080;" data-color="#808080" title="Xám">
+                        </div>
                     </div>
                 </div>
-                <div class="control-group" style="margin-top: 10px;">
+            </div>
+
+            <!-- SECTION 3: TECHNICAL SETTINGS -->
+            <div class="tool-section">
+                <h3>Cài đặt kỹ thuật</h3>
+                <div class="control-group">
                     <label>Thời gian (phút)</label>
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <input type="number" id="timeLimit" value="5" min="0.5" step="0.5" max="60" style="flex: 1;">
@@ -120,82 +174,17 @@
                         </label>
                     </div>
                 </div>
-            </div>
 
-            <div class="tool-section">
-                <h3>Công cụ</h3>
-                <div class="tools-grid">
-                    <button class="tool-btn active" data-mode="paint" title="Vẽ mảnh ghép">
-                        🖌️ Vẽ
-                    </button>
-                    <button class="tool-btn" data-mode="shape" title="Chỉnh giới hạn bảng">
-                        📐 Giới hạn
-                    </button>
-
-                    <button class="tool-btn" data-mode="door" title="Cửa che lấp">
-                        🚪 Cửa
-                    </button>
-                </div>
-                <div id="tool-hints"
-                    style="margin-top: 10px; font-size: 0.85rem; color: #4ade80; background: #1a1a1a; padding: 10px; border-radius: 4px; border-left: 3px solid #4ade80; display: none;">
-                    <!-- Hints will be injected here -->
-                </div>
-            </div>
-
-            <div class="tool-section" id="color-palette-section">
-                <h3>Màu sắc (Mảnh ghép)</h3>
-                <div class="palette" id="palette">
-                    <!-- 
-                    Đỏ (Red) #FF0000
-                    Vàng (Yellow) #FFD700
-                    Xanh lá cây (Green) #00CC00
-                    Xanh nước biển (Blue) #0066FF
-                    Tím đậm (Dark Purple) #660099
-                    Cam (Orange) #FF6600
-                    Trắng (White) #FFFFFF
-                    Nâu (Brown) #8B4513
-                    Tím hồng (Magenta/Pink) #FF00FF
-                    Tím nhạt (Light Purple) #CC99FF
-                    Xanh ngọc (Turquoise) #00CED1
-                    -->
-                    <div class="color-swatch active" style="background-color: #FF0000;" data-color="#FF0000" title="Đỏ">
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 15px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox" id="twoColumnsToggle" style="width: auto;">
+                        <label for="twoColumnsToggle" style="cursor: pointer; font-size: 0.9rem;">Chế độ 2 cột</label>
                     </div>
-                    <div class="color-swatch" style="background-color: #FFD700;" data-color="#FFD700" title="Vàng">
-                    </div>
-                    <div class="color-swatch" style="background-color: #00CC00;" data-color="#00CC00"
-                        title="Xanh lá cây"></div>
-                    <div class="color-swatch" style="background-color: #0066FF;" data-color="#0066FF"
-                        title="Xanh dương"></div>
-                    <div class="color-swatch" style="background-color: #660099;" data-color="#660099" title="Tím đậm">
-                    </div>
-                    <div class="color-swatch" style="background-color: #FF6600;" data-color="#FF6600" title="Cam"></div>
-                    <div class="color-swatch" style="background-color: #FFFFFF;" data-color="#FFFFFF" title="Trắng">
-                    </div>
-                    <div class="color-swatch" style="background-color: #8B4513;" data-color="#8B4513" title="Nâu"></div>
-                    <div class="color-swatch" style="background-color: #FF00FF;" data-color="#FF00FF" title="Tím hồng">
-                    </div>
-                    <div class="color-swatch" style="background-color: #CC99FF;" data-color="#CC99FF" title="Tím nhạt">
-                    </div>
-                    <div class="color-swatch" style="background-color: #00CED1;" data-color="#00CED1" title="Xanh ngọc">
-                    </div>
-                    <div class="color-swatch" style="background-color: #808080;" data-color="#808080" title="Xám">
-                    </div>
-                </div>
-                <button id="addColorBtn" class="secondary-btn" style="display:none;">+ Thêm màu</button>
-            </div>
-
-
-            <div class="tool-section">
-                <div class="action-group">
-                    <div class="control-group" style="margin-bottom: 15px;">
-                        <label>Kích thước ô (px)</label>
+                    <div class="control-group">
+                        <label style="font-size: 0.85rem; color: var(--text-secondary);">Kích thước ô (px):</label>
                         <input type="number" id="cellSize" value="40" min="20" max="100" style="width: 100%;">
                     </div>
                 </div>
-                <!-- <button id="addBoardBtn" class="action-btn" style="margin-top: 5px;">➕ Thêm bảng</button> ĐÃ XÓA -->
-                <button id="exportBtn" class="primary-btn" style="margin-top: 20px;">💾 Xuất JSON</button>
-                <input type="file" id="importBtn" accept=".json" style="display:none;">
-                <button id="importBtnVisible" class="secondary-btn" style="margin-top: 10px;">📂 Nhập JSON</button>
             </div>
         </aside>
 
