@@ -50,6 +50,50 @@ Khi chọn một mảnh vừa vẽ, bạn có các tùy chọn:
 *   **Xuất JSON (Export):** Lưu thiết kế của bạn thành file `.json` để sử dụng trong game.
 *   **Nhập JSON (Import):** Mở lại các file thiết kế cũ để chỉnh sửa tiếp.
 
+## 5. Dành cho Lập trình viên (Cấu trúc dữ liệu JSON)
+
+Khi nhấn **"Xuất JSON"**, công cụ sẽ tạo ra một file có cấu trúc như sau để dev có thể dễ dàng tích hợp vào game:
+
+### Cấu trúc tổng quát
+```json
+{
+  "metadata": {
+    "createdAt": "Thời gian tạo",
+    "inventorySize": { "rows": 3, "cols": 8 }
+  },
+  "inventory": [ /* Mảng các mảnh ghép trong kho */ ],
+  "inventoryDoors": [ /* Mảng các cửa trong kho */ ],
+  "rowLinks": [ /* Các chỉ số hàng có sự liên kết giữa 2 cột */ ],
+  "columns": [
+    {
+      "id": 0,
+      "boards": [ /* Mảng các bảng (level) trong cột này */ ]
+    }
+  ]
+}
+```
+
+### Chi tiết một Mảnh ghép (Piece)
+Mỗi mảnh ghép trong `inventory` hoặc `boards` chứa các thông tin:
+*   `type`: Loại mảnh (vídụ: "1x1", "L 2x3", "T 2x3"...).
+*   `variant`: Chỉ số xoay/biến thể (0-3 hoặc 0-7).
+*   `color`: Mã màu Hex.
+*   `x`, `y`: Tọa độ góc trên-trái của mảnh so với khung bao (Bounding Box) của bảng.
+*   `confirmed`: Trạng thái đã xác nhận hình dạng.
+*   `locked`: `true` nếu mảnh được đính vít.
+*   `frozen`: `true` nếu mảnh bị đóng băng.
+*   `freezeLevel`: Số lớp băng cần phá (nếu có).
+*   `layered`: `true` nếu mảnh có lớp lót bên dưới.
+*   `layerColor`: Màu của lớp lót.
+*   `cells`: Mảng các tọa độ `{r, c}` tương đối thể hiện hình dạng chi tiết.
+
+### Chi tiết một Bảng (Board)
+Dữ liệu bảng đã được tối ưu hóa theo khung bao (Bounding Box) nhỏ nhất chứa tất cả các phần tử:
+*   `rows`, `cols`: Kích thước thực tế của vùng làm việc (không tính các ô trống ở rìa).
+*   `pieces`: Mảng các mảnh ghép đã được dịch chuyển tọa độ theo Bounding Box.
+*   `doors`: Mảng các cửa `{r, c, w, h, number}`.
+*   `holes` / `mask`: Mảng các ô bị vô hiệu hóa (tạo ra hình dạng khuyết của bảng).
+
 ---
 
 *Chúc bạn thiết kế được những màn chơi thú vị!*
