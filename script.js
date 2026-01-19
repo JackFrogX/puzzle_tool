@@ -503,54 +503,17 @@ class LevelEditor {
                 const cellDiv = document.createElement('div');
                 cellDiv.className = 'cell';
                 if (!cell.active) cellDiv.classList.add('disabled');
-                if (cell.pConfirmed) {
-                    cellDiv.classList.add('confirmed');
+                // Borders, Locked, Frozen Shadows
+                const shadow = this._calculatePieceBorders(cell, gridData, r, c);
+                if (shadow) cellDiv.style.boxShadow = shadow;
 
-                    // Edge Detection for confirmed pieces
-                    const pId = cell.pId;
-                    const b = 3; // border width
-                    const shadows = [];
-                    const edgeColor = 'rgba(0, 0, 0, 0.5)';
-                    const highlightColor = 'rgba(255, 255, 255, 0.15)';
-
-                    // Up
-                    if (r === 0 || gridData[r - 1][c].pId !== pId) {
-                        shadows.push(`inset 0 ${b}px 0 0 ${edgeColor}`);
-                        shadows.push(`inset 0 ${b + 1}px 0 0 ${highlightColor}`);
-                    }
-                    // Down
-                    if (r === rows - 1 || gridData[r + 1][c].pId !== pId) {
-                        shadows.push(`inset 0 -${b}px 0 0 ${edgeColor}`);
-                        shadows.push(`inset 0 -${b + 1}px 0 0 ${highlightColor}`);
-                    }
-                    // Left
-                    if (c === 0 || gridData[r][c - 1].pId !== pId) {
-                        shadows.push(`inset ${b}px 0 0 0 ${edgeColor}`);
-                        shadows.push(`inset ${b + 1}px 0 0 0 ${highlightColor}`);
-                    }
-                    // Right
-                    if (c === cols - 1 || gridData[r][c + 1].pId !== pId) {
-                        shadows.push(`inset -${b}px 0 0 0 ${edgeColor}`);
-                        shadows.push(`inset -${b + 1}px 0 0 0 ${highlightColor}`);
-                    }
-
-                    if (cell.pLocked) {
-                        shadows.push('inset 0 0 0 1px #ec4899');
-                    }
-                    if (cell.pFrozen) {
-                        shadows.push('inset 0 0 0 1px #3b82f6');
-                        shadows.push('inset 0 0 8px rgba(59, 130, 246, 0.3)');
-                    }
-
-                    if (shadows.length > 0) {
-                        cellDiv.style.boxShadow = shadows.join(', ');
-                    }
-                }
+                if (cell.pConfirmed) cellDiv.classList.add('confirmed');
                 if (cell.pLocked) cellDiv.classList.add('locked');
                 if (cell.pFrozen) {
                     cellDiv.classList.add('frozen');
                     cellDiv.setAttribute('data-freeze-level', cell.pFreezeLevel || 1);
                 }
+
                 if (cell.color && cell.active) cellDiv.style.backgroundColor = cell.color;
 
                 if (cell.pLayered && cell.active) {
@@ -727,162 +690,35 @@ class LevelEditor {
     }
 
     handleCellInteraction(type, colIndex, boardIndex, r, c, cellDiv, isErase = false) {
-        let grid;
-        if (type === 'inventory') grid = this.state.inventory.grid;
-        else grid = this.state.columns[colIndex][boardIndex].grid;
+        const grid = this._getGridForTarget(type, colIndex, boardIndex);
+        if (!grid) return;
 
         const cell = grid[r][c];
         let changed = false;
 
-        // --- ERASE LOGIC (Right Click) ---
         if (isErase) {
             // Handle Door Erase if in door mode
             if (this.state.mode === 'door') {
                 const target = (type === 'inventory') ? this.state.inventory : this.state.columns[colIndex][boardIndex];
-                if (target && Array.isArray(target.doors)) {
-                    const doorIdx = target.doors.findIndex(d =>
-                        r >= d.r && r < d.r + d.h &&
-                        c >= d.c && c < d.c + d.w
-                    );
-                    if (doorIdx !== -1) {
-                        target.doors.splice(doorIdx, 1);
-                        this.renderAll();
-                        return;
-                    }
-                }
-            }
-
-            // Normal or Piece Erase
-            if (cell.color !== null || cell.pConfirmed) {
-                // If it's a confirmed piece, delete the whole thing
-                if (cell.pConfirmed && cell.pId) {
-                    if (this.state.pendingPiece) {
-                        if (!this.state.confirmedEraseWarningShown) {
-                            alert('⚠ Vui lòng xác nhận hoặc xóa mảnh đang vẽ dở trước khi xóa mảnh đã confirm!');
-                            this.state.confirmedEraseWarningShown = true;
-                            setTimeout(() => this.state.confirmedEraseWarningShown = false, 2000);
-                        }
-                        return;
-                    }
-
-                    const pieceId = cell.pId;
-                    for (let row of grid) {
-                        for (let colCell of row) {
-                            if (colCell.pId === pieceId) {
-                                colCell.color = null;
-                                colCell.pType = undefined;
-                                colCell.pVariant = undefined;
-                                colCell.pConfirmed = false;
-                                colCell.pLocked = false;
-                                colCell.pFrozen = false;
-                                colCell.pFreezeLevel = undefined;
-                                colCell.pLayered = false;
-                                colCell.pLayerColor = undefined;
-                                colCell.pId = undefined;
-                            }
-                        }
-                    }
-
-                    // Full re-render for piece delete
+                const doorIdx = target?.doors?.findIndex(d => r >= d.r && r < d.r + d.h && c >= d.c && c < d.c + d.w);
+                if (doorIdx !== -1 && doorIdx !== undefined) {
+                    target.doors.splice(doorIdx, 1);
                     this.renderAll();
-                    const inspector = document.getElementById('pieceInspector');
-                    if (inspector) inspector.style.display = 'none';
                     return;
-                } else {
-                    // Unconfirmed erase
-                    cell.color = null;
-                    changed = true;
-
-                    // Update inspector if unconfirmed part of pending piece
-                    if (this.state.pendingPiece) {
-                        const isPartOfPending = this.state.pendingPiece.cells.some(p => p.r === r && p.c === c);
-                        if (isPartOfPending) {
-                            this.state.pendingPiece = null;
-                            setTimeout(() => {
-                                let targetGrid = (type === 'inventory') ? this.state.inventory.grid : grid;
-                                let idPrefix = (type === 'inventory') ? 'inventory' : `c${colIndex}_b${boardIndex}`;
-                                const pieces = this.processGridPieces(targetGrid, idPrefix);
-                                const remainingPiece = pieces.find(p => p.cells.some(cellPos =>
-                                    Math.abs(cellPos.r - r) <= 1 && Math.abs(cellPos.c - c) <= 1
-                                ));
-                                if (remainingPiece) this.openInspector(remainingPiece, targetGrid);
-                                else {
-                                    const inspector = document.getElementById('pieceInspector');
-                                    if (inspector) inspector.style.display = 'none';
-                                }
-                            }, 10);
-                        }
-                    }
                 }
             }
-
-            // For Shape Mode erase
+            changed = this._handleEraseAction(grid, cell, r, c, type, colIndex, boardIndex);
+        } else {
             if (this.state.mode === 'shape') {
-                if (cell.active) {
-                    cell.active = false;
-                    cell.color = null;
-                    changed = true;
-                }
-            }
-        }
-        // --- PAINT/ACTION LOGIC (Left Click) ---
-        else {
-            if (cell.pConfirmed && (this.state.mode === 'paint' || this.state.mode === 'shape')) {
-                if (!this.state.confirmedWarningShown) {
-                    alert('⚠ Không thể vẽ đè lên mảnh đã xác nhận! Hãy xóa mảnh đó trước.');
-                    this.state.confirmedWarningShown = true;
-                    setTimeout(() => this.state.confirmedWarningShown = false, 2000);
-                }
-                return;
-            }
-
-            if (this.state.mode === 'shape') {
-                if (!cell.active) {
-                    cell.active = true;
-                    changed = true;
-                }
+                changed = this._handleShapeAction(cell, false);
             } else if (this.state.mode === 'paint') {
-                if (this.state.pendingPiece) {
-                    const pendingColor = this.state.pendingPiece.color;
-                    const currentColor = this.state.selectedColor;
-
-                    if (pendingColor !== currentColor) {
-                        if (!this.state.paintWarningShown) {
-                            alert('⚠ Vui lòng xác nhận hoặc xóa mảnh hiện tại trước khi vẽ màu mới!');
-                            this.state.paintWarningShown = true;
-                            setTimeout(() => this.state.paintWarningShown = false, 2000);
-                        }
-                        return;
-                    }
-
-                    const isAdjacent = this.state.pendingPiece.cells.some(p => {
-                        return (Math.abs(p.r - r) === 1 && p.c === c) ||
-                            (Math.abs(p.c - c) === 1 && p.r === r);
-                    });
-
-                    if (!isAdjacent) {
-                        if (!this.state.paintWarningShown) {
-                            alert('⚠ Vui lòng xác nhận hoặc xóa mảnh hiện tại trước khi vẽ mảnh mới!');
-                            this.state.paintWarningShown = true;
-                            setTimeout(() => this.state.paintWarningShown = false, 2000);
-                        }
-                        return;
-                    }
-                    this.state.pendingPiece = null;
-                }
-
-                if (cell.active && cell.color !== this.state.selectedColor) {
-                    cell.color = this.state.selectedColor;
-                    changed = true;
-                }
+                changed = this._handlePaintAction(cell, r, c);
             }
         }
 
         if (changed) {
-            const container = (type === 'inventory') ? this.el.inventoryGrid : cellDiv.closest('.grid-container');
-            if (container) {
-                this.renderGrid(container, grid, type, colIndex, boardIndex);
-            }
+            const container = this._getContainerForTarget(type, cellDiv);
+            if (container) this.renderGrid(container, grid, type, colIndex, boardIndex);
         }
 
         // Track last interaction for piece recognition
@@ -1651,19 +1487,7 @@ class LevelEditor {
         rejectBtn.innerText = "🗑️ Xóa hình này";
         rejectBtn.onclick = () => {
             // Erase all cells of this piece
-            piece.cells.forEach(p => {
-                const cell = grid[p.r][p.c];
-                cell.color = null;
-                cell.pType = undefined;
-                cell.pVariant = undefined;
-                cell.pConfirmed = false;
-                cell.pLocked = false;
-                cell.pFrozen = false;
-                cell.pFreezeLevel = undefined;
-                cell.pLayered = false;
-                cell.pLayerColor = undefined;
-                cell.pId = undefined;
-            });
+            this._clearPieceCells(grid, piece);
 
             // Clear pending piece state
             this.state.pendingPiece = null;
@@ -1795,6 +1619,183 @@ class LevelEditor {
 
         // 5. Render All
         this.renderAll();
+    }
+
+    // --- Internal Helpers ---
+    _getGridForTarget(type, colIndex, boardIndex) {
+        if (type === 'inventory') return this.state.inventory.grid;
+        return this.state.columns[colIndex]?.[boardIndex]?.grid;
+    }
+
+    _getContainerForTarget(type, cellDiv) {
+        return (type === 'inventory') ? this.el.inventoryGrid : cellDiv.closest('.grid-container');
+    }
+
+    _calculatePieceBorders(cell, gridData, r, c) {
+        if (!cell.pConfirmed || !cell.pId) return '';
+
+        const pId = cell.pId;
+        const rows = gridData.length;
+        const cols = gridData[0].length;
+        const b = 3; // border width
+        const shadows = [];
+        const edgeColor = 'rgba(0, 0, 0, 0.5)';
+        const highlightColor = 'rgba(255, 255, 255, 0.15)';
+
+        // Up
+        if (r === 0 || gridData[r - 1][c].pId !== pId) {
+            shadows.push(`inset 0 ${b}px 0 0 ${edgeColor}`, `inset 0 ${b + 1}px 0 0 ${highlightColor}`);
+        }
+        // Down
+        if (r === rows - 1 || gridData[r + 1][c].pId !== pId) {
+            shadows.push(`inset 0 -${b}px 0 0 ${edgeColor}`, `inset 0 -${b + 1}px 0 0 ${highlightColor}`);
+        }
+        // Left
+        if (c === 0 || gridData[r][c - 1].pId !== pId) {
+            shadows.push(`inset ${b}px 0 0 0 ${edgeColor}`, `inset ${b + 1}px 0 0 0 ${highlightColor}`);
+        }
+        // Right
+        if (c === cols - 1 || gridData[r][c + 1].pId !== pId) {
+            shadows.push(`inset -${b}px 0 0 0 ${edgeColor}`, `inset -${b + 1}px 0 0 0 ${highlightColor}`);
+        }
+
+        if (cell.pLocked) shadows.push('inset 0 0 0 1px #ec4899');
+        if (cell.pFrozen) {
+            shadows.push('inset 0 0 0 1px #3b82f6', 'inset 0 0 8px rgba(59, 130, 246, 0.3)');
+        }
+
+        return shadows.join(', ');
+    }
+    _clearPieceCells(grid, cellsOrPieceId) {
+        const pId = (typeof cellsOrPieceId === 'string') ? cellsOrPieceId : null;
+        const cells = Array.isArray(cellsOrPieceId) ? cellsOrPieceId : (cellsOrPieceId.cells || null);
+
+        if (pId) {
+            for (let row of grid) {
+                for (let cell of row) {
+                    if (cell.pId === pId) this._resetCellProps(cell);
+                }
+            }
+        } else if (cells) {
+            cells.forEach(p => this._resetCellProps(grid[p.r][p.c]));
+        }
+    }
+
+    _resetCellProps(cell) {
+        cell.color = null;
+        cell.pType = undefined;
+        cell.pVariant = undefined;
+        cell.pConfirmed = false;
+        cell.pLocked = false;
+        cell.pFrozen = false;
+        cell.pFreezeLevel = undefined;
+        cell.pLayered = false;
+        cell.pLayerColor = undefined;
+        cell.pId = undefined;
+    }
+
+    _handleEraseAction(grid, cell, r, c, type, colIndex, boardIndex) {
+        if (cell.color === null && !cell.pConfirmed) {
+            if (this.state.mode === 'shape' && cell.active) {
+                cell.active = false;
+                cell.color = null;
+                return true;
+            }
+            return false;
+        }
+
+        // 1. Confirmed Piece Erase
+        if (cell.pConfirmed && cell.pId) {
+            if (this.state.pendingPiece) {
+                if (!this.state.confirmedEraseWarningShown) {
+                    alert('⚠ Vui lòng xác nhận hoặc xóa mảnh đang vẽ dở trước khi xóa mảnh đã confirm!');
+                    this.state.confirmedEraseWarningShown = true;
+                    setTimeout(() => this.state.confirmedEraseWarningShown = false, 2000);
+                }
+                return false;
+            }
+
+            this._clearPieceCells(grid, cell.pId);
+            this.renderAll();
+            const inspector = document.getElementById('pieceInspector');
+            if (inspector) inspector.style.display = 'none';
+            return false;
+        }
+
+        // 2. Unconfirmed Erase
+        cell.color = null;
+        if (this.state.pendingPiece) {
+            const isPartOfPending = this.state.pendingPiece.cells.some(p => p.r === r && p.c === c);
+            if (isPartOfPending) {
+                this.state.pendingPiece = null;
+                setTimeout(() => {
+                    let idPrefix = (type === 'inventory') ? 'inventory' : `c${colIndex}_b${boardIndex}`;
+                    const pieces = this.processGridPieces(grid, idPrefix);
+                    const remainingPiece = pieces.find(p => p.cells.some(cp => Math.abs(cp.r - r) <= 1 && Math.abs(cp.c - c) <= 1));
+                    if (remainingPiece) this.openInspector(remainingPiece, grid);
+                    else {
+                        const inspector = document.getElementById('pieceInspector');
+                        if (inspector) inspector.style.display = 'none';
+                    }
+                }, 10);
+            }
+        }
+        return true;
+    }
+
+    _handlePaintAction(cell, r, c) {
+        if (cell.pConfirmed) {
+            if (!this.state.confirmedWarningShown) {
+                alert('⚠ Không thể vẽ đè lên mảnh đã xác nhận! Hãy xóa mảnh đó trước.');
+                this.state.confirmedWarningShown = true;
+                setTimeout(() => this.state.confirmedWarningShown = false, 2000);
+            }
+            return false;
+        }
+
+        if (this.state.pendingPiece) {
+            if (this.state.pendingPiece.color !== this.state.selectedColor) {
+                if (!this.state.paintWarningShown) {
+                    alert('⚠ Vui lòng xác nhận hoặc xóa mảnh hiện tại trước khi vẽ màu mới!');
+                    this.state.paintWarningShown = true;
+                    setTimeout(() => this.state.paintWarningShown = false, 2000);
+                }
+                return false;
+            }
+
+            const isAdjacent = this.state.pendingPiece.cells.some(p => (Math.abs(p.r - r) === 1 && p.c === c) || (Math.abs(p.c - c) === 1 && p.r === r));
+            if (!isAdjacent) {
+                if (!this.state.paintWarningShown) {
+                    alert('⚠ Vui lòng xác nhận hoặc xóa mảnh hiện tại trước khi vẽ mảnh mới!');
+                    this.state.paintWarningShown = true;
+                    setTimeout(() => this.state.paintWarningShown = false, 2000);
+                }
+                return false;
+            }
+            this.state.pendingPiece = null;
+        }
+
+        if (cell.active && cell.color !== this.state.selectedColor) {
+            cell.color = this.state.selectedColor;
+            return true;
+        }
+        return false;
+    }
+
+    _handleShapeAction(cell, isErase) {
+        if (isErase) {
+            if (cell.active) {
+                cell.active = false;
+                cell.color = null;
+                return true;
+            }
+        } else {
+            if (!cell.active) {
+                cell.active = true;
+                return true;
+            }
+        }
+        return false;
     }
 }
 
