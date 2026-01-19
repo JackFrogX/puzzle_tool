@@ -18,6 +18,7 @@ class LevelEditor {
         // Initialize with one column and one board
         this.state.columns.push([]); // Create first column
         this.addBoard(0); // Add first board to first column (this calls renderBoards)
+        this.updateToolHints(this.state.mode);
     }
 
     initDOM() {
@@ -37,7 +38,8 @@ class LevelEditor {
             invRows: document.getElementById('invRows'),
             invCols: document.getElementById('invCols'),
             updateInvBtn: document.getElementById('updateInvBtn'),
-            paletteSection: document.getElementById('palette')
+            paletteSection: document.getElementById('palette'),
+            toolHints: document.getElementById('tool-hints')
         };
     }
 
@@ -125,6 +127,24 @@ class LevelEditor {
     setMode(mode) {
         this.state.mode = mode;
         console.log('Chế độ được đặt thành:', mode);
+        this.updateToolHints(mode);
+    }
+
+    updateToolHints(mode) {
+        if (!this.el.toolHints) return;
+
+        const hints = {
+            'paint': '🖱️ <b>Chuột trái:</b> Vẽ mảnh ghép<br>🖱️ <b>Chuột phải:</b> Xóa mảnh',
+            'shape': '🖱️ <b>Chuột trái:</b> Bật ô<br>🖱️ <b>Chuột phải:</b> Tắt ô',
+            'door': '🖱️ <b>Chuột trái:</b> Kéo để tạo cửa<br>🖱️ <b>Chuột phải:</b> Xóa cửa'
+        };
+
+        if (hints[mode]) {
+            this.el.toolHints.innerHTML = hints[mode];
+            this.el.toolHints.style.display = 'block';
+        } else {
+            this.el.toolHints.style.display = 'none';
+        }
     }
 
     setColor(color) {
