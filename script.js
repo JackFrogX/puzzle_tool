@@ -454,26 +454,42 @@ class LevelEditor {
                 cellDiv.style.width = `${this.state.cellSize}px`;
                 cellDiv.style.height = `${this.state.cellSize}px`;
 
+                // Prevent default context menu on grid cells
+                cellDiv.addEventListener('contextmenu', (e) => e.preventDefault());
+
                 // Events for drag interaction
                 cellDiv.addEventListener('mousedown', (e) => {
                     this.state.isDragging = true;
+                    this.state.dragButton = e.button; // 0: Left, 2: Right
+
+                    const isRightClick = e.button === 2;
 
                     if (this.state.mode === 'door') {
-                        this.handleDoorStart(type, colIndex, boardIndex, r, c);
+                        if (isRightClick) {
+                            // Right-click to erase door
+                            this.handleCellInteraction(type, colIndex, boardIndex, r, c, cellDiv, true);
+                        } else {
+                            // Left-click to start door draft
+                            this.handleDoorStart(type, colIndex, boardIndex, r, c);
+                        }
                         return;
                     }
 
-                    this.handleCellInteraction(type, colIndex, boardIndex, r, c, cellDiv);
+                    this.handleCellInteraction(type, colIndex, boardIndex, r, c, cellDiv, isRightClick);
                 });
 
                 cellDiv.addEventListener('mouseenter', (e) => {
                     if (this.state.isDragging) {
+                        const isRightClick = this.state.dragButton === 2;
+
                         if (this.state.mode === 'door') {
-                            this.handleDoorUpdate(type, colIndex, boardIndex, r, c);
+                            if (!isRightClick) {
+                                this.handleDoorUpdate(type, colIndex, boardIndex, r, c);
+                            }
                             return;
                         }
 
-                        this.handleCellInteraction(type, colIndex, boardIndex, r, c, cellDiv);
+                        this.handleCellInteraction(type, colIndex, boardIndex, r, c, cellDiv, isRightClick);
                     }
                 });
 
@@ -601,7 +617,7 @@ class LevelEditor {
         this.renderAll();
     }
 
-    handleCellInteraction(type, colIndex, boardIndex, r, c, cellDiv) {
+    handleCellInteraction(type, colIndex, boardIndex, r, c, cellDiv, isErase = false) {
         let grid;
         if (type === 'inventory') grid = this.state.inventory.grid;
         else grid = this.state.columns[colIndex][boardIndex].grid;
@@ -609,170 +625,146 @@ class LevelEditor {
         const cell = grid[r][c];
         let changed = false;
 
-        // Check if this cell belongs to a confirmed piece
-        if (cell.pConfirmed && (this.state.mode === 'paint' || this.state.mode === 'shape')) {
-            // Block painting/shaping on confirmed pieces
-            if (!this.state.confirmedWarningShown) {
-                alert('⚠ Không thể vẽ đè lên mảnh đã xác nhận! Hãy xóa mảnh đó trước.');
-                this.state.confirmedWarningShown = true;
-                setTimeout(() => this.state.confirmedWarningShown = false, 2000);
-            }
-            return; // Block the action
-        }
-
-        if (this.state.mode === 'shape') {
-            // Shape mode = Giới hạn bảng: cho phép/vô hiệu hóa các ô trên bảng
-            // Toggle active state
-            // For dragging, "toggle" is tricky. Usually dragging should set to specific state (all ON or all OFF).
-            // But user asked for "paint and shape", maybe just toggling on click is fine, but for drag?
-            // Let's implement toggle for click, but strictly "set to current target state" could be better UX.
-            // However, simpliest "drag to shape" is likely just toggle whatever it hits, OR
-            // better: Remember the state of the *first* clicked cell and apply that to subsequent cells?
-            // Let's defer that complexity and just do the action.
-
-            // To prevent rapid flickering on hover, check if we want to support toggle on hover.
-            // If just "drag does clicked action", it works.
-
-            // NOTE for Shape/Giới hạn: dragging across multiple cells should probably flip them.
-            // ISSUE: mouseenter fires repeatedly? No, only once per enter.
-
-            cell.active = !cell.active;
-            if (!cell.active) cell.color = null; // Clear color if disabled
-            changed = true;
-
-        } else if (this.state.mode === 'paint') {
-            // Block painting if there's a pending piece BUT allow continuing the same piece
-            if (this.state.pendingPiece) {
-                const pendingColor = this.state.pendingPiece.color;
-                const currentColor = this.state.selectedColor;
-
-                // Check if trying to paint a different color
-                if (pendingColor !== currentColor) {
-                    // Flash a warning
-                    if (!this.state.paintWarningShown) {
-                        alert('⚠ Vui lòng xác nhận hoặc xóa mảnh hiện tại trước khi vẽ màu mới!');
-                        this.state.paintWarningShown = true;
-                        setTimeout(() => this.state.paintWarningShown = false, 2000);
+        // --- ERASE LOGIC (Right Click) ---
+        if (isErase) {
+            // Handle Door Erase if in door mode
+            if (this.state.mode === 'door') {
+                const target = (type === 'inventory') ? this.state.inventory : this.state.columns[colIndex][boardIndex];
+                if (target && Array.isArray(target.doors)) {
+                    const doorIdx = target.doors.findIndex(d =>
+                        r >= d.r && r < d.r + d.h &&
+                        c >= d.c && c < d.c + d.w
+                    );
+                    if (doorIdx !== -1) {
+                        target.doors.splice(doorIdx, 1);
+                        this.renderAll();
+                        return;
                     }
-                    return; // Block the paint action
                 }
-
-                // Check if painting adjacent to the pending piece (allow continuing)
-                const isAdjacent = this.state.pendingPiece.cells.some(p => {
-                    return (Math.abs(p.r - r) === 1 && p.c === c) ||
-                        (Math.abs(p.c - c) === 1 && p.r === r);
-                });
-
-                if (!isAdjacent) {
-                    // Painting same color but not adjacent = new piece
-                    if (!this.state.paintWarningShown) {
-                        alert('⚠ Vui lòng xác nhận hoặc xóa mảnh hiện tại trước khi vẽ mảnh mới!');
-                        this.state.paintWarningShown = true;
-                        setTimeout(() => this.state.paintWarningShown = false, 2000);
-                    }
-                    return; // Block the paint action
-                }
-
-                // If we reach here: same color + adjacent = allow (continuing the piece)
-                // Clear the pending piece so it will be re-detected with the new cells
-                this.state.pendingPiece = null;
             }
 
-            if (cell.active && cell.color !== this.state.selectedColor) {
-                cell.color = this.state.selectedColor;
-                changed = true;
-            }
-        } else if (this.state.mode === 'erase') {
-            if (cell.color !== null) {
-                // Check if this cell belongs to a confirmed piece
+            // Normal or Piece Erase
+            if (cell.color !== null || cell.pConfirmed) {
+                // If it's a confirmed piece, delete the whole thing
                 if (cell.pConfirmed && cell.pId) {
-                    // Block if there's a pending piece
                     if (this.state.pendingPiece) {
                         if (!this.state.confirmedEraseWarningShown) {
                             alert('⚠ Vui lòng xác nhận hoặc xóa mảnh đang vẽ dở trước khi xóa mảnh đã confirm!');
                             this.state.confirmedEraseWarningShown = true;
                             setTimeout(() => this.state.confirmedEraseWarningShown = false, 2000);
                         }
-                        return; // Block the erase action
+                        return;
                     }
 
-                    // Delete the entire confirmed piece
                     const pieceId = cell.pId;
                     for (let row of grid) {
-                        for (let c of row) {
-                            if (c.pId === pieceId) {
-                                c.color = null;
-                                c.pType = undefined;
-                                c.pVariant = undefined;
-                                c.pConfirmed = false;
-                                c.pLocked = false;
-                                c.pFrozen = false;
-                                c.pFreezeLevel = undefined;
-                                c.pLayered = false;
-                                c.pLayerColor = undefined;
-                                c.pId = undefined;
+                        for (let colCell of row) {
+                            if (colCell.pId === pieceId) {
+                                colCell.color = null;
+                                colCell.pType = undefined;
+                                colCell.pVariant = undefined;
+                                colCell.pConfirmed = false;
+                                colCell.pLocked = false;
+                                colCell.pFrozen = false;
+                                colCell.pFreezeLevel = undefined;
+                                colCell.pLayered = false;
+                                colCell.pLayerColor = undefined;
+                                colCell.pId = undefined;
                             }
                         }
                     }
 
-                    // Re-render the entire grid to update all cells
-                    if (type === 'inventory') {
-                        this.renderGrid(this.el.inventoryGrid, this.state.inventory.grid, 'inventory', 0, 0);
-                    } else {
-                        const boardGrid = this.state.columns[colIndex][boardIndex].grid;
-                        const gridDiv = document.querySelector(`.board-column:nth-child(${colIndex + 1}) .board-container:nth-child(${boardIndex + 1}) .grid-container`);
-                        if (gridDiv) {
-                            this.renderGrid(gridDiv, boardGrid, 'board', colIndex, boardIndex);
-                        }
-                    }
-
-                    // Close Inspector if open
+                    // Full re-render for piece delete
+                    this.renderAll();
                     const inspector = document.getElementById('pieceInspector');
                     if (inspector) inspector.style.display = 'none';
-
-                    return; // Exit early since we already re-rendered
-
+                    return;
                 } else {
-                    // Normal erase for unconfirmed cells
+                    // Unconfirmed erase
                     cell.color = null;
                     changed = true;
 
-                    // If erasing within a pending piece, update Inspector immediately
+                    // Update inspector if unconfirmed part of pending piece
                     if (this.state.pendingPiece) {
                         const isPartOfPending = this.state.pendingPiece.cells.some(p => p.r === r && p.c === c);
                         if (isPartOfPending) {
-                            // Clear pending piece
                             this.state.pendingPiece = null;
-
-                            // Immediately re-detect the remaining piece
                             setTimeout(() => {
-                                let targetGrid;
-                                let idPrefix;
-                                if (type === 'inventory') {
-                                    targetGrid = this.state.inventory.grid;
-                                    idPrefix = 'inventory';
-                                } else {
-                                    targetGrid = this.state.columns[colIndex][boardIndex].grid;
-                                    idPrefix = `c${colIndex}_b${boardIndex}`;
-                                }
-
-                                // Find the piece at this location (if any cells remain)
+                                let targetGrid = (type === 'inventory') ? this.state.inventory.grid : grid;
+                                let idPrefix = (type === 'inventory') ? 'inventory' : `c${colIndex}_b${boardIndex}`;
                                 const pieces = this.processGridPieces(targetGrid, idPrefix);
-                                const remainingPiece = pieces.find(p => p.cells.some(cell =>
-                                    Math.abs(cell.r - r) <= 1 && Math.abs(cell.c - c) <= 1
+                                const remainingPiece = pieces.find(p => p.cells.some(cellPos =>
+                                    Math.abs(cellPos.r - r) <= 1 && Math.abs(cellPos.c - c) <= 1
                                 ));
-
-                                if (remainingPiece) {
-                                    // Update Inspector with the modified piece
-                                    this.openInspector(remainingPiece, targetGrid);
-                                } else {
-                                    // No piece left, close Inspector
+                                if (remainingPiece) this.openInspector(remainingPiece, targetGrid);
+                                else {
                                     const inspector = document.getElementById('pieceInspector');
                                     if (inspector) inspector.style.display = 'none';
                                 }
-                            }, 10); // Small delay to ensure DOM is updated
+                            }, 10);
                         }
                     }
+                }
+            }
+
+            // For Shape Mode erase
+            if (this.state.mode === 'shape') {
+                if (cell.active) {
+                    cell.active = false;
+                    cell.color = null;
+                    changed = true;
+                }
+            }
+        }
+        // --- PAINT/ACTION LOGIC (Left Click) ---
+        else {
+            if (cell.pConfirmed && (this.state.mode === 'paint' || this.state.mode === 'shape')) {
+                if (!this.state.confirmedWarningShown) {
+                    alert('⚠ Không thể vẽ đè lên mảnh đã xác nhận! Hãy xóa mảnh đó trước.');
+                    this.state.confirmedWarningShown = true;
+                    setTimeout(() => this.state.confirmedWarningShown = false, 2000);
+                }
+                return;
+            }
+
+            if (this.state.mode === 'shape') {
+                if (!cell.active) {
+                    cell.active = true;
+                    changed = true;
+                }
+            } else if (this.state.mode === 'paint') {
+                if (this.state.pendingPiece) {
+                    const pendingColor = this.state.pendingPiece.color;
+                    const currentColor = this.state.selectedColor;
+
+                    if (pendingColor !== currentColor) {
+                        if (!this.state.paintWarningShown) {
+                            alert('⚠ Vui lòng xác nhận hoặc xóa mảnh hiện tại trước khi vẽ màu mới!');
+                            this.state.paintWarningShown = true;
+                            setTimeout(() => this.state.paintWarningShown = false, 2000);
+                        }
+                        return;
+                    }
+
+                    const isAdjacent = this.state.pendingPiece.cells.some(p => {
+                        return (Math.abs(p.r - r) === 1 && p.c === c) ||
+                            (Math.abs(p.c - c) === 1 && p.r === r);
+                    });
+
+                    if (!isAdjacent) {
+                        if (!this.state.paintWarningShown) {
+                            alert('⚠ Vui lòng xác nhận hoặc xóa mảnh hiện tại trước khi vẽ mảnh mới!');
+                            this.state.paintWarningShown = true;
+                            setTimeout(() => this.state.paintWarningShown = false, 2000);
+                        }
+                        return;
+                    }
+                    this.state.pendingPiece = null;
+                }
+
+                if (cell.active && cell.color !== this.state.selectedColor) {
+                    cell.color = this.state.selectedColor;
+                    changed = true;
                 }
             }
         }
@@ -1291,18 +1283,18 @@ class LevelEditor {
             const v1 = rot(v0);
             const v2 = rot(v1);
             const v3 = rot(v2);
-            
+
             // Flip horizontally
             const flip = (m) => {
                 return m.map(row => [...row].reverse());
             };
-            
+
             const baseFlipped = flip(v0);
             const v4 = baseFlipped;
             const v5 = rot(v4);
             const v6 = rot(v5);
             const v7 = rot(v6);
-            
+
             return [v0, v1, v2, v3, v4, v5, v6, v7];
         };
 
@@ -1469,7 +1461,7 @@ class LevelEditor {
                 const freezeLevelInput = document.getElementById('freezeLevelInput');
                 const layerCheckbox = document.getElementById('layerCheckbox');
                 const layerColorSelect = document.getElementById('layerColorSelect');
-                
+
                 const shouldLock = lockCheckbox.checked;
                 const shouldFreeze = freezeCheckbox.checked;
                 const freezeLevel = parseInt(freezeLevelInput.value) || 1;
