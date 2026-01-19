@@ -1,0 +1,420 @@
+:root {
+    --bg-color: #121212;
+    --panel-bg: #1e1e1e;
+    --border-color: #333;
+    --text-primary: #e0e0e0;
+    --text-secondary: #aaaaaa;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --grid-line: #444;
+    --grid-cell-bg: #222;
+    --grid-cell-empty: transparent;
+    /* For shape editing disabled cells */
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-primary);
+    height: 100vh;
+    overflow: hidden;
+}
+
+.app-container {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    grid-template-rows: 1fr 300px;
+    /* Sidebar | Workspace then Inventory below Workspace */
+    grid-template-areas:
+        "sidebar workspace"
+        "sidebar inventory";
+    height: 100vh;
+}
+
+/* Sidebar */
+.sidebar {
+    grid-area: sidebar;
+    background-color: var(--panel-bg);
+    border-right: 1px solid var(--border-color);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    overflow-y: auto;
+}
+
+.sidebar h1 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: white;
+}
+
+.tool-section h3 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    letter-spacing: 0.5px;
+}
+
+.control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+label {
+    font-size: 0.9rem;
+}
+
+input[type="number"] {
+    background: #000;
+    border: 1px solid var(--border-color);
+    color: white;
+    padding: 6px;
+    border-radius: 4px;
+    width: 60px;
+}
+
+/* Tools */
+.tools-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.tool-btn {
+    background: #2a2a2a;
+    border: 1px solid var(--border-color);
+    color: white;
+    padding: 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1.2rem;
+    transition: all 0.2s;
+}
+
+.tool-btn:hover {
+    background: #333;
+}
+
+.tool-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+/* Palette */
+.palette {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.color-swatch {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 4px;
+    cursor: pointer;
+    border: 2px solid transparent;
+}
+
+.color-swatch.active {
+    border-color: white;
+    transform: scale(1.1);
+}
+
+.primary-btn,
+.secondary-btn,
+.action-btn {
+    width: 100%;
+    padding: 10px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    margin-top: 8px;
+}
+
+.primary-btn {
+    background: var(--accent);
+    color: white;
+}
+
+.primary-btn:hover {
+    background: var(--accent-hover);
+}
+
+.action-btn {
+    background: #2a2a2a;
+    color: white;
+    border: 1px solid var(--border-color);
+}
+
+.secondary-btn {
+    background: transparent;
+    border: 1px dashed var(--border-color);
+    color: var(--text-secondary);
+}
+
+/* Workspace */
+.workspace {
+    grid-area: workspace;
+    background-color: var(--bg-color);
+    overflow: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    position: relative;
+}
+
+.boards-wrapper {
+    display: flex;
+    flex-direction: row;
+    /* Horizontal columns */
+    align-items: flex-end;
+    /* Align columns at bottom */
+
+    justify-content: center;
+    /* Center items horizontally */
+
+    gap: 60px;
+
+    width: fit-content;
+    height: fit-content;
+    
+    padding: 20px;
+
+    position: relative;
+}
+
+.board-column {
+    display: flex;
+    flex-direction: column-reverse;
+    /* Bottom items are first in DOM or rendered bottom-up visually */
+    gap: 15px;
+    
+    align-items: flex-end;
+}
+
+.board-container {
+    position: relative;
+    padding: 0;
+    border: 1px dashed #333;
+    border-radius: 8px;
+    width: fit-content;
+    height: fit-content;
+    margin-top: 30px;
+}
+
+.row-links-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.row-link-line {
+    position: absolute;
+    height: 4px;
+    transform: translateY(-50%);
+    background: linear-gradient(90deg, rgba(59, 130, 246, 0.0), rgba(59, 130, 246, 0.9), rgba(59, 130, 246, 0.0));
+    border-radius: 999px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+.row-link-btn {
+    position: absolute;
+    top: -28px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 28px;
+    height: 20px;
+    padding: 0;
+    background: rgba(59, 130, 246, 0.15);
+    border: 1px solid rgba(59, 130, 246, 0.5);
+    color: #bfdbfe;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 700;
+    line-height: 18px;
+}
+
+.row-link-btn.active {
+    background: rgba(59, 130, 246, 0.9);
+    border-color: rgba(59, 130, 246, 1);
+    color: #fff;
+}
+
+.board-label {
+    position: absolute;
+    top: -25px;
+    left: 0;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.delete-board-btn {
+    position: absolute;
+    top: -25px;
+    right: 0;
+    background: none;
+    border: none;
+    color: #ef4444;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+/* Inventory */
+.inventory-panel {
+    grid-area: inventory;
+    background-color: var(--panel-bg);
+    border-top: 2px solid var(--accent);
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+}
+
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.inventory-controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.inventory-content {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: auto;
+}
+
+/* GRID SYSTEM */
+.grid-container {
+    display: grid;
+    gap: 0;
+    background-color: var(--grid-line);
+    border: none;
+    user-select: none;
+    position: relative;
+}
+
+.doors-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 6;
+}
+
+.door-overlay {
+    position: absolute;
+    background: rgba(17, 24, 39, 0.65);
+    border: 2px solid rgba(148, 163, 184, 0.8);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.door-overlay.preview {
+    background: rgba(17, 24, 39, 0.25);
+    border-style: dashed;
+}
+
+.door-number {
+    font-weight: 800;
+    font-size: 18px;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.cell {
+    background-color: var(--grid-cell-bg);
+    position: relative;
+    cursor: pointer;
+    transition: background-color 0.1s;
+}
+
+.cell:hover {
+    filter: brightness(1.2);
+}
+
+.layer-overlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 50%;
+    height: 50%;
+    border: 2px solid rgba(0, 0, 0, 0.55);
+    border-radius: 2px;
+    pointer-events: none;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15) inset;
+}
+
+.cell.locked {
+    position: relative;
+    border: 2px solid #ec4899;
+    box-shadow: inset 0 0 0 1px #ec4899;
+}
+
+.cell.locked::after {
+    content: '🔒';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 0.6em;
+    pointer-events: none;
+}
+
+.cell.frozen {
+    position: relative;
+    border: 2px solid #3b82f6;
+    box-shadow: inset 0 0 0 1px #3b82f6, inset 0 0 8px rgba(59, 130, 246, 0.3);
+    background-blend-mode: overlay;
+}
+
+.cell.frozen[data-freeze-level]::after {
+    content: attr(data-freeze-level);
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    font-size: 0.7em;
+    font-weight: bold;
+    color: #3b82f6;
+    background: rgba(0, 0, 0, 0.6);
+    padding: 1px 3px;
+    border-radius: 2px;
+    pointer-events: none;
+}
+
+/* Shape Editing Mode: Disabled cells are invisible */
+.cell.disabled {
+    background-color: transparent;
+    pointer-events: all;
+    /* Still clickable to re-enable */
+    border: 1px dashed #333;
+}
+
+.cell.disabled:hover {
+    background-color: #222;
+}
