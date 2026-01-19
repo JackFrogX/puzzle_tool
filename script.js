@@ -51,7 +51,9 @@ class LevelEditor {
             colorPickerModal: document.getElementById('colorPickerModal'),
             colorPickerPalette: document.getElementById('colorPickerPalette'),
             closeColorPickerBtn: document.getElementById('closeColorPickerBtn'),
-            clearBoardLockBtn: document.getElementById('clearBoardLockBtn')
+            clearBoardLockBtn: document.getElementById('clearBoardLockBtn'),
+            selectLayerColorBtn: document.getElementById('selectLayerColorBtn'),
+            layerColorPreview: document.getElementById('layerColorPreview')
         };
     }
 
@@ -426,7 +428,12 @@ class LevelEditor {
                 lockBtn.onclick = (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    this.openColorPicker(board);
+                    this.openColorPicker(
+                        board.lockColor,
+                        (color) => { board.lockColor = color; this.renderBoards(); },
+                        () => { board.lockColor = null; this.renderBoards(); },
+                        "Chọn màu khóa bảng"
+                    );
                 };
                 wrapper.appendChild(lockBtn);
 
@@ -599,6 +606,33 @@ class LevelEditor {
                     const layerOverlay = document.createElement('div');
                     layerOverlay.className = 'layer-overlay';
                     layerOverlay.style.backgroundColor = cell.pLayerColor || '#ffffff';
+
+                    // Connect neighbors of the same piece
+                    const pId = cell.pId;
+                    if (pId) {
+                        const hasUp = r > 0 && gridData[r - 1][c].pId === pId && gridData[r - 1][c].pLayered;
+                        const hasDown = r < rows - 1 && gridData[r + 1][c].pId === pId && gridData[r + 1][c].pLayered;
+                        const hasLeft = c > 0 && gridData[r][c - 1].pId === pId && gridData[r][c - 1].pLayered;
+                        const hasRight = c < cols - 1 && gridData[r][c + 1].pId === pId && gridData[r][c + 1].pLayered;
+
+                        if (hasUp) {
+                            layerOverlay.style.top = '0';
+                            layerOverlay.style.borderTop = 'none';
+                        }
+                        if (hasDown) {
+                            layerOverlay.style.bottom = '0';
+                            layerOverlay.style.borderBottom = 'none';
+                        }
+                        if (hasLeft) {
+                            layerOverlay.style.left = '0';
+                            layerOverlay.style.borderLeft = 'none';
+                        }
+                        if (hasRight) {
+                            layerOverlay.style.right = '0';
+                            layerOverlay.style.borderRight = 'none';
+                        }
+                    }
+
                     cellDiv.appendChild(layerOverlay);
                 }
 
@@ -1387,10 +1421,13 @@ class LevelEditor {
 
     // --- Board Color Picker ---
 
-    openColorPicker(board) {
+    openColorPicker(currentColor, onSelect, onClear, title = "Chọn màu") {
         const modal = this.el.colorPickerModal;
         const palette = this.el.colorPickerPalette;
         const clearBtn = this.el.clearBoardLockBtn;
+        const titleEl = modal.querySelector('h3');
+
+        if (titleEl) titleEl.innerText = title;
 
         palette.innerHTML = '';
         const paletteEl = document.getElementById('palette');
@@ -1402,21 +1439,24 @@ class LevelEditor {
 
             const swatch = document.createElement('div');
             swatch.className = 'color-swatch';
-            if (color === board.lockColor) swatch.classList.add('active');
+            if (color === currentColor) swatch.classList.add('active');
             swatch.style.backgroundColor = color;
             swatch.onclick = () => {
-                board.lockColor = color;
+                onSelect(color);
                 modal.style.display = 'none';
-                this.renderBoards();
             };
             palette.appendChild(swatch);
         });
 
-        clearBtn.onclick = () => {
-            board.lockColor = null;
-            modal.style.display = 'none';
-            this.renderBoards();
-        };
+        if (onClear) {
+            clearBtn.style.display = 'block';
+            clearBtn.onclick = () => {
+                onClear();
+                modal.style.display = 'none';
+            };
+        } else {
+            clearBtn.style.display = 'none';
+        }
 
         modal.style.display = 'flex';
     }
@@ -1438,7 +1478,6 @@ class LevelEditor {
         const freezeLevelInput = document.getElementById('freezeLevelInput');
         const layerCheckbox = document.getElementById('layerCheckbox');
         const layerColorControl = document.getElementById('layerColorControl');
-        const layerColorSelect = document.getElementById('layerColorSelect');
 
         // Hide reject message initially
         rejectMsg.style.display = 'none';
@@ -1447,6 +1486,14 @@ class LevelEditor {
         const firstR = piece.cells[0].r;
         const firstC = piece.cells[0].c;
         const rootCell = grid[firstR][firstC];
+
+        // Coords: Find top-left of bounding box
+        const rowsArr = piece.cells.map(c => c.r);
+        const colsArr = piece.cells.map(c => c.c);
+        const minR = Math.min(...rowsArr);
+        const minC = Math.min(...colsArr);
+        const maxR = Math.max(...rowsArr);
+        const maxC = Math.max(...colsArr);
 
         // Update lock/freeze checkbox state
         lockCheckbox.checked = rootCell.pLocked || false;
@@ -1460,26 +1507,41 @@ class LevelEditor {
         const paletteSwatches = paletteEl ? Array.from(paletteEl.querySelectorAll('.color-swatch')) : [];
         const paletteColors = paletteSwatches.map(s => s.dataset.color).filter(Boolean);
 
-        if (layerColorSelect) {
-            layerColorSelect.innerHTML = '';
-            paletteSwatches.forEach(swatch => {
-                const color = swatch.dataset.color;
-                if (!color) return;
-                const opt = document.createElement('option');
-                opt.value = color;
-                const title = swatch.getAttribute('title');
-                opt.textContent = title ? `${title} (${color})` : color;
-                layerColorSelect.appendChild(opt);
-            });
+        let currentLayerColor = rootCell.pLayerColor || paletteColors[0] || '#ffffff';
+        if (this.el.layerColorPreview) {
+            this.el.layerColorPreview.style.backgroundColor = currentLayerColor;
+        }
 
-            const desiredLayerColor = rootCell.pLayerColor;
-            if (desiredLayerColor && paletteColors.includes(desiredLayerColor)) {
-                layerColorSelect.value = desiredLayerColor;
-            } else {
-                layerColorSelect.value = paletteColors[0] || '#ffffff';
-            }
+        const updatePreview = () => {
+            this.renderPiecePreview(
+                previewDiv,
+                piece,
+                minR, maxR, minC, maxC,
+                rootCell.color || piece.color,
+                layerCheckbox.checked,
+                currentLayerColor
+            );
+        };
+
+        if (this.el.selectLayerColorBtn) {
+            this.el.selectLayerColorBtn.onclick = () => {
+                this.openColorPicker(
+                    currentLayerColor,
+                    (color) => {
+                        currentLayerColor = color;
+                        this.el.layerColorPreview.style.backgroundColor = color;
+                        updatePreview();
+                    },
+                    null,
+                    "Chọn màu lớp"
+                );
+            };
         }
         layerColorControl.style.display = layerCheckbox.checked ? 'block' : 'none';
+        layerCheckbox.addEventListener('change', () => {
+            layerColorControl.style.display = layerCheckbox.checked ? 'block' : 'none';
+            updatePreview();
+        });
 
         // Key Logic
         const keyCheckbox = this.el.keyCheckbox;
@@ -1508,9 +1570,7 @@ class LevelEditor {
             freezeLevelControl.style.display = freezeCheckbox.checked ? 'block' : 'none';
         });
 
-        layerCheckbox.addEventListener('change', () => {
-            layerColorControl.style.display = layerCheckbox.checked ? 'block' : 'none';
-        });
+
 
 
 
@@ -1535,17 +1595,10 @@ class LevelEditor {
         const variantLabels = ['0° (Gốc)', '90°', '180°', '270°'];
         varDiv.innerText = `Variant ${detectedVar} - ${variantLabels[detectedVar] || ''}`;
 
-        // Coords: Find top-left of bounding box
-        const rows = piece.cells.map(c => c.r);
-        const cols = piece.cells.map(c => c.c);
-        const minR = Math.min(...rows);
-        const minC = Math.min(...cols);
-        const maxR = Math.max(...rows);
-        const maxC = Math.max(...cols);
         coordsDiv.innerText = `R:${minR}, C:${minC}`;
 
         // Render Visual Preview
-        this.renderPiecePreview(previewDiv, piece, minR, maxR, minC, maxC, rootCell.color || piece.color);
+        updatePreview();
 
         // Bind Confirm (only if NOT Unknown)
         const confirmBtn = document.getElementById('confirmPieceBtn');
@@ -1566,7 +1619,6 @@ class LevelEditor {
                 const freezeCheckbox = document.getElementById('freezeCheckbox');
                 const freezeLevelInput = document.getElementById('freezeLevelInput');
                 const layerCheckbox = document.getElementById('layerCheckbox');
-                const layerColorSelect = document.getElementById('layerColorSelect');
 
                 const keyCheckbox = document.getElementById('keyCheckbox');
 
@@ -1574,7 +1626,7 @@ class LevelEditor {
                 const shouldFreeze = freezeCheckbox.checked;
                 const freezeLevel = parseInt(freezeLevelInput.value) || 1;
                 const shouldLayer = layerCheckbox.checked;
-                const layerColor = (layerColorSelect && layerColorSelect.value) ? layerColorSelect.value : '#ffffff';
+                const layerColor = currentLayerColor;
                 const hasKey = keyCheckbox.checked;
 
                 piece.cells.forEach(p => {
@@ -1665,7 +1717,7 @@ class LevelEditor {
         }
     }
 
-    renderPiecePreview(container, piece, minR, maxR, minC, maxC, color) {
+    renderPiecePreview(container, piece, minR, maxR, minC, maxC, color, isLayered = false, layerColor = '#ffffff') {
         const h = maxR - minR + 1;
         const w = maxC - minC + 1;
 
@@ -1675,18 +1727,50 @@ class LevelEditor {
         container.style.gridTemplateColumns = `repeat(${w}, ${cellSize}px)`;
         container.style.gridTemplateRows = `repeat(${h}, ${cellSize}px)`;
 
+        const isPartMap = {};
+        piece.cells.forEach(p => {
+            isPartMap[`${p.r}_${p.c}`] = true;
+        });
+
         for (let r = 0; r < h; r++) {
             for (let c = 0; c < w; c++) {
                 const cellDiv = document.createElement('div');
                 cellDiv.style.width = `${cellSize}px`;
                 cellDiv.style.height = `${cellSize}px`;
+                cellDiv.style.position = 'relative';
                 cellDiv.style.border = '1px solid #444';
 
-                // Check if this cell is part of the piece
-                const isPart = piece.cells.some(p => p.r === minR + r && p.c === minC + c);
+                const cellR = minR + r;
+                const cellC = minC + c;
+                const isPart = isPartMap[`${cellR}_${cellC}`];
 
                 if (isPart) {
                     cellDiv.style.backgroundColor = color || '#666';
+
+                    if (isLayered) {
+                        const layerOverlay = document.createElement('div');
+                        layerOverlay.className = 'layer-overlay-preview';
+                        layerOverlay.style.position = 'absolute';
+                        layerOverlay.style.backgroundColor = layerColor;
+                        layerOverlay.style.top = '25%';
+                        layerOverlay.style.left = '25%';
+                        layerOverlay.style.right = '25%';
+                        layerOverlay.style.bottom = '25%';
+                        layerOverlay.style.border = '1px solid rgba(0,0,0,0.5)';
+                        layerOverlay.style.pointerEvents = 'none';
+
+                        const hasUp = isPartMap[`${cellR - 1}_${cellC}`];
+                        const hasDown = isPartMap[`${cellR + 1}_${cellC}`];
+                        const hasLeft = isPartMap[`${cellR}_${cellC - 1}`];
+                        const hasRight = isPartMap[`${cellR}_${cellC + 1}`];
+
+                        if (hasUp) { layerOverlay.style.top = '0'; layerOverlay.style.borderTop = 'none'; }
+                        if (hasDown) { layerOverlay.style.bottom = '0'; layerOverlay.style.borderBottom = 'none'; }
+                        if (hasLeft) { layerOverlay.style.left = '0'; layerOverlay.style.borderLeft = 'none'; }
+                        if (hasRight) { layerOverlay.style.right = '0'; layerOverlay.style.borderRight = 'none'; }
+
+                        cellDiv.appendChild(layerOverlay);
+                    }
                 } else {
                     cellDiv.style.backgroundColor = '#0a0a0a';
                 }

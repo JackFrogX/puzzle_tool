@@ -403,15 +403,15 @@ input[type="number"] {
 
 .layer-overlay {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 50%;
-    height: 50%;
+    /* Default centered box (50% size) */
+    top: 25%;
+    left: 25%;
+    right: 25%;
+    bottom: 25%;
     border: 2px solid rgba(0, 0, 0, 0.55);
-    border-radius: 2px;
     pointer-events: none;
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15) inset;
+    z-index: 2;
 }
 
 .cell.locked {
