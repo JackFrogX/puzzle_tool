@@ -8,7 +8,8 @@ class LevelEditor {
             inventory: { rows: 3, cols: 8, grid: [], doors: [] },
             isDragging: false, // New state for drag tracking
             rowLinks: {}, // { [levelIndex:number]: true }
-            doorDraft: null // { type, colIndex, boardIndex, r0, c0, r1, c1 }
+            doorDraft: null, // { type, colIndex, boardIndex, r0, c0, r1, c1 }
+            timeLimit: 5
         };
 
         this.initDOM();
@@ -39,7 +40,8 @@ class LevelEditor {
             invCols: document.getElementById('invCols'),
             updateInvBtn: document.getElementById('updateInvBtn'),
             paletteSection: document.getElementById('palette'),
-            toolHints: document.getElementById('tool-hints')
+            toolHints: document.getElementById('tool-hints'),
+            timeLimitInput: document.getElementById('timeLimit')
         };
     }
 
@@ -64,6 +66,10 @@ class LevelEditor {
         this.el.cellSizeInput.addEventListener('change', (e) => {
             this.state.cellSize = parseInt(e.target.value);
             this.renderAll();
+        });
+
+        this.el.timeLimitInput.addEventListener('change', (e) => {
+            this.state.timeLimit = parseInt(e.target.value);
         });
 
         // Tools
@@ -830,7 +836,8 @@ class LevelEditor {
             const data = {
                 metadata: {
                     createdAt: new Date().toISOString(),
-                    inventorySize: { rows: this.state.inventory.rows, cols: this.state.inventory.cols }
+                    inventorySize: { rows: this.state.inventory.rows, cols: this.state.inventory.cols },
+                    timeLimit: this.state.timeLimit
                 },
                 inventory: inventoryPieces,
                 inventoryDoors: (this.state.inventory && Array.isArray(this.state.inventory.doors)) ? this.state.inventory.doors : [],
@@ -906,6 +913,12 @@ class LevelEditor {
                 this.state.inventory.cols = data.metadata.inventorySize.cols;
                 this.el.invRows.value = data.metadata.inventorySize.rows;
                 this.el.invCols.value = data.metadata.inventorySize.cols;
+            }
+
+            // Restore time limit
+            if (data.metadata.timeLimit !== undefined) {
+                this.state.timeLimit = data.metadata.timeLimit;
+                this.el.timeLimitInput.value = data.metadata.timeLimit;
             }
 
             // Restore columns

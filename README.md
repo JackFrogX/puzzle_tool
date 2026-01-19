@@ -45,6 +45,7 @@ Khi chọn một mảnh vừa vẽ, bạn có các tùy chọn:
 ## 4. Quản lý dữ liệu
 
 *   **Kích thước ô (px):** Điều chỉnh độ phóng đại của bảng.
+*   **Thời gian (phút):** Thiết lập giới hạn thời gian cho màn chơi.
 *   **Bật 2 cột:** Chế độ thiết kế màn chơi kép (thường dùng cho các màn có sự liên kết giữa hai bảng).
 *   **Kho hàng (Inventory):** Thiết kế các mảnh ghép sẵn có cho người chơi ở phía dưới cùng.
 *   **Xuất JSON (Export):** Lưu thiết kế của bạn thành file `.json` để sử dụng trong game.
@@ -59,7 +60,8 @@ Khi nhấn **"Xuất JSON"**, công cụ sẽ tạo ra một file có cấu trú
 {
   "metadata": {
     "createdAt": "Thời gian tạo",
-    "inventorySize": { "rows": 3, "cols": 8 }
+    "inventorySize": { "rows": 3, "cols": 8 },
+    "timeLimit": 5
   },
   "inventory": [ /* Mảng các mảnh ghép trong kho */ ],
   "inventoryDoors": [ /* Mảng các cửa trong kho */ ],
