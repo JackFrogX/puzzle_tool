@@ -33,7 +33,30 @@ Chào mừng bạn đến với công cụ thiết kế màn chơi. Đây là h�
 
 ---
 
-## 3. Các tính năng nâng cao (Piece Inspector)
+## 3. Thư viện mảnh ghép & Biến thể
+
+Hệ thống tự động nhận diện các loại hình dạng sau khi bạn vẽ xong (trên bảng hoặc trong kho):
+
+### Các loại hình dạng (Types)
+| Nhóm | Tên loại | Số ô | Mô tả |
+| :--- | :--- | :--- | :--- |
+| **Khối chữ nhật** | `1x1`, `1x2`, `1x3`, `1x4` | 1-4 | Các thanh thẳng hoặc ô đơn |
+| | `2x2`, `2x3`, `2x4` | 4, 6, 8 | Các khối hình chữ nhật đặc |
+| **Khối chữ L** | `L 2x2` | 3 | Hình chữ L nhỏ (chiếm khung 2x2) |
+| | `L 2x3`, `L 3x3`, `L 3x4` | 4, 5, 6 | Các biến thể chữ L dài hơn hoặc to hơn |
+| **Khối chữ T** | `T 2x3`, `T 3x3` | 4, 5 | Hình chữ T tiêu chuẩn hoặc T dài |
+| **Khối chữ U** | `U 2x3`, `U 3x3` | 5, 7 | Hình chữ U hoặc hình cái chén |
+
+### Các biến thể xoay (Variants)
+Mỗi mảnh ghép khi lưu sẽ có một chỉ số `variant` đại diện cho trạng thái xoay và lật:
+*   **0-3:** Đại diện cho 4 góc xoay thuận chiều kim đồng hồ (0°, 90°, 180°, 270°).
+*   **4-7:** (Chỉ có ở các khối không đối xứng như chữ L) Đại diện cho 4 góc xoay của hình ảnh **phản chiếu (Mirror)** của mảnh đó.
+
+Ví dụ: Nếu mảnh gốc là chữ **L**, variant 0-3 là các góc xoay của chữ L, variant 4-7 là các góc xoay của chữ **J**.
+
+---
+
+## 4. Các tính năng nâng cao (Piece Inspector)
 
 Khi chọn một mảnh vừa vẽ, bạn có các tùy chọn:
 *   **🔒 Đính vít:** Mảnh sẽ cố định không thể di chuyển (hiển thị biểu tượng ổ khóa).
@@ -42,16 +65,17 @@ Khi chọn một mảnh vừa vẽ, bạn có các tùy chọn:
 
 ---
 
-## 4. Quản lý dữ liệu
+## 5. Quản lý dữ liệu
 
+*   **Level (màn)**: Số thứ tự cấp độ đang thực hiện.
+*   **+ Màn mới**: Tự động tăng level +1, dọn sạch bảng và kho, đặt lại thời gian về 0.5 phút.
 *   **Kích thước ô (px):** Điều chỉnh độ phóng đại của bảng.
 *   **Thời gian (phút):** Thiết lập giới hạn thời gian cho màn chơi.
-*   **Bật 2 cột:** Chế độ thiết kế màn chơi kép (thường dùng cho các màn có sự liên kết giữa hai bảng).
-*   **Kho hàng (Inventory):** Thiết kế các mảnh ghép sẵn có cho người chơi ở phía dưới cùng.
-*   **Xuất JSON (Export):** Lưu thiết kế của bạn thành file `.json` để sử dụng trong game.
+*   **Chế độ 2 cột:** Thiết kế màn chơi kép (thường dùng cho các màn có sự liên kết giữa hai bảng).
+*   **Xuất JSON (Export):** Lưu thiết kế của bạn thành file `level [number].json`.
 *   **Nhập JSON (Import):** Mở lại các file thiết kế cũ để chỉnh sửa tiếp.
 
-## 5. Dành cho Lập trình viên (Cấu trúc dữ liệu JSON)
+## 6. Dành cho Lập trình viên (Cấu trúc dữ liệu JSON)
 
 Khi nhấn **"Xuất JSON"**, công cụ sẽ tạo ra một file có cấu trúc như sau để dev có thể dễ dàng tích hợp vào game:
 
