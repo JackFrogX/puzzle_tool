@@ -9,7 +9,8 @@ class LevelEditor {
             isDragging: false, // New state for drag tracking
             rowLinks: {}, // { [levelIndex:number]: true }
             doorDraft: null, // { type, colIndex, boardIndex, r0, c0, r1, c1 }
-            timeLimit: 5
+            timeLimit: 5,
+            isInfiniteTime: false
         };
 
         this.initDOM();
@@ -41,7 +42,8 @@ class LevelEditor {
             updateInvBtn: document.getElementById('updateInvBtn'),
             paletteSection: document.getElementById('palette'),
             toolHints: document.getElementById('tool-hints'),
-            timeLimitInput: document.getElementById('timeLimit')
+            timeLimitInput: document.getElementById('timeLimit'),
+            isInfiniteTimeInput: document.getElementById('isInfiniteTime')
         };
     }
 
@@ -69,7 +71,12 @@ class LevelEditor {
         });
 
         this.el.timeLimitInput.addEventListener('change', (e) => {
-            this.state.timeLimit = parseInt(e.target.value);
+            this.state.timeLimit = parseFloat(e.target.value);
+        });
+
+        this.el.isInfiniteTimeInput.addEventListener('change', (e) => {
+            this.state.isInfiniteTime = e.target.checked;
+            this.el.timeLimitInput.disabled = this.state.isInfiniteTime;
         });
 
         // Tools
@@ -837,7 +844,8 @@ class LevelEditor {
                 metadata: {
                     createdAt: new Date().toISOString(),
                     inventorySize: { rows: this.state.inventory.rows, cols: this.state.inventory.cols },
-                    timeLimit: this.state.timeLimit
+                    timeLimit: this.state.timeLimit,
+                    isInfiniteTime: this.state.isInfiniteTime
                 },
                 inventory: inventoryPieces,
                 inventoryDoors: (this.state.inventory && Array.isArray(this.state.inventory.doors)) ? this.state.inventory.doors : [],
@@ -919,6 +927,12 @@ class LevelEditor {
             if (data.metadata.timeLimit !== undefined) {
                 this.state.timeLimit = data.metadata.timeLimit;
                 this.el.timeLimitInput.value = data.metadata.timeLimit;
+            }
+
+            if (data.metadata.isInfiniteTime !== undefined) {
+                this.state.isInfiniteTime = data.metadata.isInfiniteTime;
+                this.el.isInfiniteTimeInput.checked = this.state.isInfiniteTime;
+                this.el.timeLimitInput.disabled = this.state.isInfiniteTime;
             }
 
             // Restore columns

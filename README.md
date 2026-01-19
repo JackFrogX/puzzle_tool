@@ -61,7 +61,8 @@ Khi nhấn **"Xuất JSON"**, công cụ sẽ tạo ra một file có cấu trú
   "metadata": {
     "createdAt": "Thời gian tạo",
     "inventorySize": { "rows": 3, "cols": 8 },
-    "timeLimit": 5
+    "timeLimit": 5,
+    "isInfiniteTime": false
   },
   "inventory": [ /* Mảng các mảnh ghép trong kho */ ],
   "inventoryDoors": [ /* Mảng các cửa trong kho */ ],
