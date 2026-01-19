@@ -390,8 +390,6 @@ input[type="number"] {
 
 .cell.locked {
     position: relative;
-    border: 2px solid #ec4899;
-    box-shadow: inset 0 0 0 1px #ec4899;
 }
 
 .cell.locked::after {

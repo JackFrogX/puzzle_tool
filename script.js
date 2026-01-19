@@ -1659,7 +1659,7 @@ class LevelEditor {
             shadows.push(`inset -${b}px 0 0 0 ${edgeColor}`, `inset -${b + 1}px 0 0 0 ${highlightColor}`);
         }
 
-        if (cell.pLocked) shadows.push('inset 0 0 0 1px #ec4899');
+
         if (cell.pFrozen) {
             shadows.push('inset 0 0 0 1px #3b82f6', 'inset 0 0 8px rgba(59, 130, 246, 0.3)');
         }
