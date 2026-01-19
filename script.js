@@ -46,7 +46,8 @@ class LevelEditor {
             timeLimitInput: document.getElementById('timeLimit'),
             isInfiniteTimeInput: document.getElementById('isInfiniteTime'),
             levelInput: document.getElementById('levelNumber'),
-            newLevelBtn: document.getElementById('newLevelBtn')
+            newLevelBtn: document.getElementById('newLevelBtn'),
+            keyCheckbox: document.getElementById('keyCheckbox')
         };
     }
 
@@ -325,7 +326,7 @@ class LevelEditor {
             grid.push(row);
         }
 
-        this.state.columns[colIndex].push({ id, rows, cols, grid, doors: [] });
+        this.state.columns[colIndex].push({ id, rows, cols, grid, doors: [], lockColor: null });
         this.renderBoards();
     }
 
@@ -400,6 +401,38 @@ class LevelEditor {
                         wrapper.appendChild(linkBtn);
                     }
                 }
+
+                // Board Lock UI
+                const lockBtn = document.createElement('button');
+                lockBtn.className = 'board-lock-btn';
+                lockBtn.innerHTML = board.lockColor ? `🔒` : `🔓`;
+                if (board.lockColor) {
+                    lockBtn.style.color = board.lockColor;
+                    lockBtn.style.borderColor = board.lockColor;
+                    lockBtn.title = `Bảng bị khóa bằng ổ khóa màu ${board.lockColor}. Click để đổi/xóa.`;
+                } else {
+                    lockBtn.style.color = '#555';
+                    lockBtn.title = 'Bảng không bị khóa. Click để đặt ổ khóa.';
+                }
+
+                lockBtn.onclick = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const paletteEl = document.getElementById('palette');
+                    const paletteSwatches = paletteEl ? Array.from(paletteEl.querySelectorAll('.color-swatch')) : [];
+                    const colors = paletteSwatches.map(s => s.dataset.color).filter(c => c && c.toLowerCase() !== '#808080');
+
+                    // Create a simple circular menu or just cycle? Let's use a prompt-like selection for now or cycle.
+                    // Cycle is easiest for 1-click interaction
+                    const currentIdx = colors.indexOf(board.lockColor);
+                    if (currentIdx === colors.length - 1) {
+                        board.lockColor = null; // Back to unlocked
+                    } else {
+                        board.lockColor = colors[currentIdx + 1];
+                    }
+                    this.renderBoards();
+                };
+                wrapper.appendChild(lockBtn);
 
                 const delBtn = document.createElement('div');
                 delBtn.className = 'delete-board-btn';
@@ -515,6 +548,24 @@ class LevelEditor {
                 }
 
                 if (cell.color && cell.active) cellDiv.style.backgroundColor = cell.color;
+
+                // Key Rendering
+                if (cell.pHasKey && cell.pId) {
+                    const parts = cell.pId.split('_');
+                    const anchorR = parseInt(parts[parts.length - 2]);
+                    const anchorC = parseInt(parts[parts.length - 1]);
+
+                    if (r === anchorR && c === anchorC) {
+                        const keyIcon = document.createElement('div');
+                        keyIcon.className = 'key-icon';
+                        keyIcon.innerHTML = '🔑';
+                        if (cell.color) {
+                            keyIcon.style.color = cell.color;
+                            keyIcon.style.textShadow = `0 0 3px ${cell.color}`;
+                        }
+                        cellDiv.appendChild(keyIcon);
+                    }
+                }
 
                 if (cell.pLayered && cell.active) {
                     const layerOverlay = document.createElement('div');
@@ -747,7 +798,8 @@ class LevelEditor {
                     frozen: rootCell.pFrozen || false,
                     freezeLevel: rootCell.pFrozen ? (rootCell.pFreezeLevel || 1) : undefined,
                     layered: rootCell.pLayered || false,
-                    layerColor: (rootCell.pLayered ? (rootCell.pLayerColor || '#ffffff') : undefined)
+                    layerColor: (rootCell.pLayered ? (rootCell.pLayerColor || '#ffffff') : undefined),
+                    hasKey: rootCell.pHasKey || false
                 };
             });
 
@@ -766,7 +818,7 @@ class LevelEditor {
                     id: cIndex,
                     boards: col.map((b, bIndex) => {
                         const rawPieces = this.processGridPieces(b.grid, `c${cIndex}_b${bIndex}`);
-                        return this.getOptimizedBoardData(b.grid, rawPieces, bIndex, (b && Array.isArray(b.doors)) ? b.doors : []);
+                        return this.getOptimizedBoardData(b.grid, rawPieces, bIndex, (b && Array.isArray(b.doors)) ? b.doors : [], b.lockColor);
                     })
                 }))
             };
@@ -862,7 +914,8 @@ class LevelEditor {
                         rows: boardData.rows,
                         cols: boardData.cols,
                         grid: this.reconstructGrid(boardData),
-                        doors: (boardData.doors && Array.isArray(boardData.doors)) ? boardData.doors : []
+                        doors: (boardData.doors && Array.isArray(boardData.doors)) ? boardData.doors : [],
+                        lockColor: boardData.lockColor || null
                     };
                     this.state.columns[colIndex][boardIndex] = board;
                 });
@@ -960,6 +1013,7 @@ class LevelEditor {
                         grid[cell.r][cell.c].pFreezeLevel = isFrozen ? freezeLevel : undefined;
                         grid[cell.r][cell.c].pLayered = isLayered;
                         grid[cell.r][cell.c].pLayerColor = isLayered ? layerColor : undefined;
+                        grid[cell.r][cell.c].pHasKey = piece.hasKey || false;
                     }
                 });
             });
@@ -1068,6 +1122,7 @@ class LevelEditor {
                 freezeLevel: firstCell.pFrozen ? (firstCell.pFreezeLevel || 1) : undefined,
                 layered: firstCell.pLayered || false,
                 layerColor: (firstCell.pLayered ? (firstCell.pLayerColor || '#ffffff') : undefined),
+                hasKey: firstCell.pHasKey || false,
                 x: pMinC, // Col index relative to Board BBox
                 y: pMinR, // Row index relative to Board BBox
 
@@ -1087,6 +1142,7 @@ class LevelEditor {
             levelIndex,
             rows,
             cols,
+            lockColor: arguments.length >= 5 ? arguments[4] : null,
             pieces: enhancedPieces,
             doors: doors.map(d => ({
                 r: d.r - minR,
@@ -1361,6 +1417,18 @@ class LevelEditor {
         }
         layerColorControl.style.display = layerCheckbox.checked ? 'block' : 'none';
 
+        // Key Logic
+        const keyCheckbox = this.el.keyCheckbox;
+
+        if (keyCheckbox) {
+            keyCheckbox.checked = rootCell.pHasKey || false;
+
+
+
+
+
+        }
+
         // Mutual exclusive: lock and freeze cannot be both true
         lockCheckbox.addEventListener('change', () => {
             if (lockCheckbox.checked && freezeCheckbox.checked) {
@@ -1379,6 +1447,8 @@ class LevelEditor {
         layerCheckbox.addEventListener('change', () => {
             layerColorControl.style.display = layerCheckbox.checked ? 'block' : 'none';
         });
+
+
 
         // Recognition
         const match = this.matchPiece(grid, piece);
@@ -1434,11 +1504,14 @@ class LevelEditor {
                 const layerCheckbox = document.getElementById('layerCheckbox');
                 const layerColorSelect = document.getElementById('layerColorSelect');
 
+                const keyCheckbox = document.getElementById('keyCheckbox');
+
                 const shouldLock = lockCheckbox.checked;
                 const shouldFreeze = freezeCheckbox.checked;
                 const freezeLevel = parseInt(freezeLevelInput.value) || 1;
                 const shouldLayer = layerCheckbox.checked;
                 const layerColor = (layerColorSelect && layerColorSelect.value) ? layerColorSelect.value : '#ffffff';
+                const hasKey = keyCheckbox.checked;
 
                 piece.cells.forEach(p => {
                     const cell = grid[p.r][p.c];
@@ -1450,6 +1523,7 @@ class LevelEditor {
                     cell.pFreezeLevel = shouldFreeze ? freezeLevel : undefined;
                     cell.pLayered = shouldLayer;
                     cell.pLayerColor = shouldLayer ? layerColor : undefined;
+                    cell.pHasKey = hasKey;
                     cell.pId = piece.location + "_" + minR + "_" + minC;
                 });
 
@@ -1691,6 +1765,7 @@ class LevelEditor {
         cell.pFreezeLevel = undefined;
         cell.pLayered = false;
         cell.pLayerColor = undefined;
+        cell.pHasKey = false;
         cell.pId = undefined;
     }
 

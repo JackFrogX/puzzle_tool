@@ -279,6 +279,28 @@ input[type="number"] {
     color: var(--text-secondary);
 }
 
+.board-lock-btn {
+    position: absolute;
+    top: -28px;
+    left: 30px;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 4px;
+    width: 28px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+    z-index: 10;
+    transition: all 0.2s;
+}
+
+.board-lock-btn:hover {
+    background: #333;
+}
+
 .delete-board-btn {
     position: absolute;
     top: -25px;
@@ -407,6 +429,17 @@ input[type="number"] {
     border: 2px solid #3b82f6;
     box-shadow: inset 0 0 0 1px #3b82f6, inset 0 0 8px rgba(59, 130, 246, 0.3);
     background-blend-mode: overlay;
+}
+
+.key-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.2em;
+    pointer-events: none;
+    z-index: 5;
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8));
 }
 
 .cell.frozen[data-freeze-level]::after {
