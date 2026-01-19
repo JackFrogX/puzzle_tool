@@ -105,8 +105,10 @@
                     </div>
                 </div>
                 <div class="control-group" style="margin-top: 10px;">
-                    <label>Kích thước ô (px)</label>
-                    <input type="number" id="cellSize" value="40" min="20" max="100">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <input type="checkbox" id="twoColumnsToggle" style="width: auto;">
+                        <label for="twoColumnsToggle" style="cursor: pointer; font-size: 0.9rem;">Bật 2 cột</label>
+                    </div>
                 </div>
                 <div class="control-group" style="margin-top: 10px;">
                     <label>Thời gian (phút)</label>
@@ -184,11 +186,10 @@
 
 
             <div class="tool-section">
-                <h3>Hành động</h3>
                 <div class="action-group">
-                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
-                        <input type="checkbox" id="twoColumnsToggle" style="width: auto;">
-                        <label for="twoColumnsToggle" style="cursor: pointer;">Bật 2 cột</label>
+                    <div class="control-group" style="margin-bottom: 15px;">
+                        <label>Kích thước ô (px)</label>
+                        <input type="number" id="cellSize" value="40" min="20" max="100" style="width: 100%;">
                     </div>
                 </div>
                 <!-- <button id="addBoardBtn" class="action-btn" style="margin-top: 5px;">➕ Thêm bảng</button> ĐÃ XÓA -->
