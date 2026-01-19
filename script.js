@@ -1185,6 +1185,9 @@ class LevelEditor {
 
                 // Start new piece
                 const color = cell.color;
+                const isConfirmed = !!cell.pConfirmed;
+                const pId = cell.pId;
+
                 const pieceCells = [];
                 const queue = [[r, c]];
                 visited.add(getKey(r, c));
@@ -1204,6 +1207,11 @@ class LevelEditor {
                             const nCell = grid[nR][nC];
                             const nKey = getKey(nR, nC);
                             if (nCell.active && nCell.color === color && !visited.has(nKey)) {
+                                // Must have same confirmation status
+                                if (!!nCell.pConfirmed !== isConfirmed) continue;
+                                // If confirmed, must have same pId
+                                if (isConfirmed && nCell.pId !== pId) continue;
+
                                 visited.add(nKey);
                                 queue.push([nR, nC]);
                             }
