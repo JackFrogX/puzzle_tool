@@ -45,7 +45,8 @@ class LevelEditor {
             toolHints: document.getElementById('tool-hints'),
             timeLimitInput: document.getElementById('timeLimit'),
             isInfiniteTimeInput: document.getElementById('isInfiniteTime'),
-            levelInput: document.getElementById('levelNumber')
+            levelInput: document.getElementById('levelNumber'),
+            newLevelBtn: document.getElementById('newLevelBtn')
         };
     }
 
@@ -102,6 +103,12 @@ class LevelEditor {
                     this.state.timeLimit = 5; // Default to 5 minutes
                     this.el.timeLimitInput.value = 5;
                 }
+            }
+        });
+
+        this.el.newLevelBtn.addEventListener('click', () => {
+            if (confirm('Bạn có chắc chắn muốn sang màn mới không? Toàn bộ dữ liệu hiện tại sẽ bị xóa.')) {
+                this.createNewLevel();
             }
         });
 
@@ -1764,6 +1771,30 @@ class LevelEditor {
                 this.state.lastInteract = null; // Consume
             }
         }
+    }
+
+    createNewLevel() {
+        // 1. Increment Level
+        this.state.level++;
+        this.el.levelInput.value = this.state.level;
+
+        // 2. Reset Time to min
+        this.state.isInfiniteTime = false;
+        this.el.isInfiniteTimeInput.checked = false;
+        this.el.timeLimitInput.disabled = false;
+        this.state.timeLimit = 0.5;
+        this.el.timeLimitInput.value = 0.5;
+
+        // 3. Clear Boards
+        this.state.columns = [[]]; // Reset to 1 column, 0 boards
+        this.state.rowLinks = {};
+        this.addBoard(0); // Add first board
+
+        // 4. Clear Inventory
+        this.resizeInventory(this.state.inventory.rows, this.state.inventory.cols, false);
+
+        // 5. Render All
+        this.renderAll();
     }
 }
 

@@ -97,7 +97,12 @@
                 <h3>Cấu hình chung</h3>
                 <div class="control-group">
                     <label>Level (màn)</label>
-                    <input type="number" id="levelNumber" value="1" min="1" step="1">
+                    <div style="display: flex; gap: 8px;">
+                        <input type="number" id="levelNumber" value="1" min="1" step="1" style="flex: 1;">
+                        <button id="newLevelBtn" class="action-btn"
+                            style="margin-top: 0; width: auto; padding: 6px 12px; white-space: nowrap;">+ Màn
+                            mới</button>
+                    </div>
                 </div>
                 <div class="control-group" style="margin-top: 10px;">
                     <label>Kích thước ô (px)</label>
