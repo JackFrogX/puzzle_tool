@@ -297,6 +297,10 @@ input[type="number"] {
     transition: all 0.2s;
 }
 
+.lock-lines-overlay {
+    border-radius: 8px;
+}
+
 .board-lock-btn:hover {
     background: #333;
 }
@@ -466,4 +470,29 @@ input[type="number"] {
 
 .cell.disabled:hover {
     background-color: #222;
+}
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: var(--panel-bg);
+    border: 2px solid var(--accent);
+    border-radius: 12px;
+    padding: 25px;
+    width: 350px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.modal-content h3 {
+    margin-top: 0;
+    margin-bottom: 20px;
 }

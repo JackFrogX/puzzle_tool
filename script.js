@@ -47,7 +47,11 @@ class LevelEditor {
             isInfiniteTimeInput: document.getElementById('isInfiniteTime'),
             levelInput: document.getElementById('levelNumber'),
             newLevelBtn: document.getElementById('newLevelBtn'),
-            keyCheckbox: document.getElementById('keyCheckbox')
+            keyCheckbox: document.getElementById('keyCheckbox'),
+            colorPickerModal: document.getElementById('colorPickerModal'),
+            colorPickerPalette: document.getElementById('colorPickerPalette'),
+            closeColorPickerBtn: document.getElementById('closeColorPickerBtn'),
+            clearBoardLockBtn: document.getElementById('clearBoardLockBtn')
         };
     }
 
@@ -106,6 +110,10 @@ class LevelEditor {
                 }
             }
         });
+
+        this.el.closeColorPickerBtn.onclick = () => {
+            this.el.colorPickerModal.style.display = 'none';
+        };
 
         this.el.newLevelBtn.addEventListener('click', () => {
             if (confirm('Bạn có chắc chắn muốn sang màn mới không? Toàn bộ dữ liệu hiện tại sẽ bị xóa.')) {
@@ -418,19 +426,7 @@ class LevelEditor {
                 lockBtn.onclick = (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    const paletteEl = document.getElementById('palette');
-                    const paletteSwatches = paletteEl ? Array.from(paletteEl.querySelectorAll('.color-swatch')) : [];
-                    const colors = paletteSwatches.map(s => s.dataset.color).filter(c => c && c.toLowerCase() !== '#808080');
-
-                    // Create a simple circular menu or just cycle? Let's use a prompt-like selection for now or cycle.
-                    // Cycle is easiest for 1-click interaction
-                    const currentIdx = colors.indexOf(board.lockColor);
-                    if (currentIdx === colors.length - 1) {
-                        board.lockColor = null; // Back to unlocked
-                    } else {
-                        board.lockColor = colors[currentIdx + 1];
-                    }
-                    this.renderBoards();
+                    this.openColorPicker(board);
                 };
                 wrapper.appendChild(lockBtn);
 
@@ -444,6 +440,38 @@ class LevelEditor {
                 gridDiv.className = 'grid-container';
                 this.renderGrid(gridDiv, board.grid, 'board', colIndex, boardIndex);
                 wrapper.appendChild(gridDiv);
+
+                if (board.lockColor) {
+                    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                    svg.setAttribute("class", "lock-lines-overlay");
+                    svg.setAttribute("width", "100%");
+                    svg.setAttribute("height", "100%");
+                    svg.style.position = "absolute";
+                    svg.style.top = "0";
+                    svg.style.left = "0";
+                    svg.style.pointerEvents = "none";
+                    svg.style.zIndex = "15";
+
+                    const line1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    line1.setAttribute("x1", "0");
+                    line1.setAttribute("y1", "0");
+                    line1.setAttribute("x2", "100%");
+                    line1.setAttribute("y2", "100%");
+                    line1.setAttribute("stroke", board.lockColor);
+                    line1.setAttribute("stroke-width", "4");
+
+                    const line2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    line2.setAttribute("x1", "100%");
+                    line2.setAttribute("y1", "0");
+                    line2.setAttribute("x2", "0");
+                    line2.setAttribute("y2", "100%");
+                    line2.setAttribute("stroke", board.lockColor);
+                    line2.setAttribute("stroke-width", "4");
+
+                    svg.appendChild(line1);
+                    svg.appendChild(line2);
+                    wrapper.appendChild(svg);
+                }
 
                 colDiv.appendChild(wrapper);
             });
@@ -1355,6 +1383,42 @@ class LevelEditor {
             "U 3x3": genVariants([[1, 0, 1], [1, 0, 1], [1, 1, 1]]), // Tall U
             "2x3 corner": genVariants8([[1, 1, 1], [1, 1, 0]]) // 2x3 mất góc (8 biến thể)
         };
+    }
+
+    // --- Board Color Picker ---
+
+    openColorPicker(board) {
+        const modal = this.el.colorPickerModal;
+        const palette = this.el.colorPickerPalette;
+        const clearBtn = this.el.clearBoardLockBtn;
+
+        palette.innerHTML = '';
+        const paletteEl = document.getElementById('palette');
+        const swatches = paletteEl ? Array.from(paletteEl.querySelectorAll('.color-swatch')) : [];
+
+        swatches.forEach(s => {
+            const color = s.dataset.color;
+            if (!color || color.toLowerCase() === '#808080') return;
+
+            const swatch = document.createElement('div');
+            swatch.className = 'color-swatch';
+            if (color === board.lockColor) swatch.classList.add('active');
+            swatch.style.backgroundColor = color;
+            swatch.onclick = () => {
+                board.lockColor = color;
+                modal.style.display = 'none';
+                this.renderBoards();
+            };
+            palette.appendChild(swatch);
+        });
+
+        clearBtn.onclick = () => {
+            board.lockColor = null;
+            modal.style.display = 'none';
+            this.renderBoards();
+        };
+
+        modal.style.display = 'flex';
     }
 
     // --- Piece Inspection UI ---
