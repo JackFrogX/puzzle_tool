@@ -190,7 +190,7 @@ input[type="number"] {
 
     width: fit-content;
     height: fit-content;
-    
+
     padding: 20px;
 
     position: relative;
@@ -201,7 +201,7 @@ input[type="number"] {
     flex-direction: column-reverse;
     /* Bottom items are first in DOM or rendered bottom-up visually */
     gap: 15px;
-    
+
     align-items: flex-end;
 }
 

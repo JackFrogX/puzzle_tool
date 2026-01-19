@@ -60,6 +60,7 @@ Khi nhấn **"Xuất JSON"**, công cụ sẽ tạo ra một file có cấu trú
 {
   "metadata": {
     "createdAt": "Thời gian tạo",
+    "level": 1,
     "inventorySize": { "rows": 3, "cols": 8 },
     "timeLimit": 5,
     "isInfiniteTime": false

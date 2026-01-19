@@ -10,7 +10,8 @@ class LevelEditor {
             rowLinks: {}, // { [levelIndex:number]: true }
             doorDraft: null, // { type, colIndex, boardIndex, r0, c0, r1, c1 }
             timeLimit: 5,
-            isInfiniteTime: false
+            isInfiniteTime: false,
+            level: 1
         };
 
         this.initDOM();
@@ -43,7 +44,8 @@ class LevelEditor {
             paletteSection: document.getElementById('palette'),
             toolHints: document.getElementById('tool-hints'),
             timeLimitInput: document.getElementById('timeLimit'),
-            isInfiniteTimeInput: document.getElementById('isInfiniteTime')
+            isInfiniteTimeInput: document.getElementById('isInfiniteTime'),
+            levelInput: document.getElementById('levelNumber')
         };
     }
 
@@ -65,18 +67,42 @@ class LevelEditor {
         }
 
         // Global Config
+        this.el.levelInput.addEventListener('change', (e) => {
+            let val = parseInt(e.target.value);
+            if (isNaN(val) || val < 1) {
+                val = 1;
+                e.target.value = 1;
+            }
+            this.state.level = val;
+        });
+
         this.el.cellSizeInput.addEventListener('change', (e) => {
             this.state.cellSize = parseInt(e.target.value);
             this.renderAll();
         });
 
         this.el.timeLimitInput.addEventListener('change', (e) => {
-            this.state.timeLimit = parseFloat(e.target.value);
+            let val = parseFloat(e.target.value);
+            if (!this.state.isInfiniteTime && (isNaN(val) || val <= 0)) {
+                val = 0.5;
+                e.target.value = 0.5;
+            }
+            this.state.timeLimit = val;
         });
 
         this.el.isInfiniteTimeInput.addEventListener('change', (e) => {
             this.state.isInfiniteTime = e.target.checked;
             this.el.timeLimitInput.disabled = this.state.isInfiniteTime;
+
+            if (this.state.isInfiniteTime) {
+                this.state.timeLimit = 0;
+                this.el.timeLimitInput.value = 0;
+            } else {
+                if (this.state.timeLimit <= 0) {
+                    this.state.timeLimit = 5; // Default to 5 minutes
+                    this.el.timeLimitInput.value = 5;
+                }
+            }
         });
 
         // Tools
@@ -470,6 +496,49 @@ class LevelEditor {
                 const cellDiv = document.createElement('div');
                 cellDiv.className = 'cell';
                 if (!cell.active) cellDiv.classList.add('disabled');
+                if (cell.pConfirmed) {
+                    cellDiv.classList.add('confirmed');
+
+                    // Edge Detection for confirmed pieces
+                    const pId = cell.pId;
+                    const b = 3; // border width
+                    const shadows = [];
+                    const edgeColor = 'rgba(0, 0, 0, 0.5)';
+                    const highlightColor = 'rgba(255, 255, 255, 0.15)';
+
+                    // Up
+                    if (r === 0 || gridData[r - 1][c].pId !== pId) {
+                        shadows.push(`inset 0 ${b}px 0 0 ${edgeColor}`);
+                        shadows.push(`inset 0 ${b + 1}px 0 0 ${highlightColor}`);
+                    }
+                    // Down
+                    if (r === rows - 1 || gridData[r + 1][c].pId !== pId) {
+                        shadows.push(`inset 0 -${b}px 0 0 ${edgeColor}`);
+                        shadows.push(`inset 0 -${b + 1}px 0 0 ${highlightColor}`);
+                    }
+                    // Left
+                    if (c === 0 || gridData[r][c - 1].pId !== pId) {
+                        shadows.push(`inset ${b}px 0 0 0 ${edgeColor}`);
+                        shadows.push(`inset ${b + 1}px 0 0 0 ${highlightColor}`);
+                    }
+                    // Right
+                    if (c === cols - 1 || gridData[r][c + 1].pId !== pId) {
+                        shadows.push(`inset -${b}px 0 0 0 ${edgeColor}`);
+                        shadows.push(`inset -${b + 1}px 0 0 0 ${highlightColor}`);
+                    }
+
+                    if (cell.pLocked) {
+                        shadows.push('inset 0 0 0 1px #ec4899');
+                    }
+                    if (cell.pFrozen) {
+                        shadows.push('inset 0 0 0 1px #3b82f6');
+                        shadows.push('inset 0 0 8px rgba(59, 130, 246, 0.3)');
+                    }
+
+                    if (shadows.length > 0) {
+                        cellDiv.style.boxShadow = shadows.join(', ');
+                    }
+                }
                 if (cell.pLocked) cellDiv.classList.add('locked');
                 if (cell.pFrozen) {
                     cellDiv.classList.add('frozen');
@@ -803,11 +872,10 @@ class LevelEditor {
         }
 
         if (changed) {
-            // Update visual directly for performance instead of full re-render
-            if (!cell.active) cellDiv.classList.add('disabled');
-            else cellDiv.classList.remove('disabled');
-
-            cellDiv.style.backgroundColor = (cell.active && cell.color) ? cell.color : '';
+            const container = (type === 'inventory') ? this.el.inventoryGrid : cellDiv.closest('.grid-container');
+            if (container) {
+                this.renderGrid(container, grid, type, colIndex, boardIndex);
+            }
         }
 
         // Track last interaction for piece recognition
@@ -819,7 +887,7 @@ class LevelEditor {
     // --- Export ---
     async exportData() {
         try {
-            let filename = prompt("Nhập tên file để lưu:", "level_design.json");
+            let filename = prompt("Nhập tên file để lưu:", `level ${this.state.level}.json`);
             if (!filename) return;
             if (!filename.endsWith('.json')) filename += '.json';
 
@@ -843,6 +911,7 @@ class LevelEditor {
             const data = {
                 metadata: {
                     createdAt: new Date().toISOString(),
+                    level: this.state.level,
                     inventorySize: { rows: this.state.inventory.rows, cols: this.state.inventory.cols },
                     timeLimit: this.state.timeLimit,
                     isInfiniteTime: this.state.isInfiniteTime
@@ -933,6 +1002,11 @@ class LevelEditor {
                 this.state.isInfiniteTime = data.metadata.isInfiniteTime;
                 this.el.isInfiniteTimeInput.checked = this.state.isInfiniteTime;
                 this.el.timeLimitInput.disabled = this.state.isInfiniteTime;
+            }
+
+            if (data.metadata.level !== undefined) {
+                this.state.level = data.metadata.level;
+                this.el.levelInput.value = data.metadata.level;
             }
 
             // Restore columns
@@ -1539,20 +1613,19 @@ class LevelEditor {
                 // Clear pending piece state
                 this.state.pendingPiece = null;
 
-                // Re-render to show lock/freeze status if needed
-                if (shouldLock || shouldFreeze || shouldLayer) {
-                    if (piece.location === 'inventory') {
-                        this.renderGrid(this.el.inventoryGrid, this.state.inventory.grid, 'inventory', 0, 0);
-                    } else {
-                        const match = piece.location.match(/c(\d+)_b(\d+)/);
-                        if (match) {
-                            const colIndex = parseInt(match[1]);
-                            const boardIndex = parseInt(match[2]);
-                            const boardGrid = this.state.columns[colIndex][boardIndex].grid;
-                            const gridDiv = document.querySelector(`.board-column:nth-child(${colIndex + 1}) .board-container:nth-child(${boardIndex + 1}) .grid-container`);
-                            if (gridDiv) {
-                                this.renderGrid(gridDiv, boardGrid, 'board', colIndex, boardIndex);
-                            }
+                // Always re-render to update the piece borders (edge detection)
+                if (piece.location === 'inventory') {
+                    this.renderGrid(this.el.inventoryGrid, this.state.inventory.grid, 'inventory', 0, 0);
+                } else {
+                    const match = piece.location.match(/c(\d+)_b(\d+)/);
+                    if (match) {
+                        const colIndex = parseInt(match[1]);
+                        const boardIndex = parseInt(match[2]);
+                        const boardGrid = this.state.columns[colIndex][boardIndex].grid;
+                        const boardContainer = this.el.boardsContainer.querySelector(`.board-container[data-col-index="${colIndex}"][data-board-index="${boardIndex}"]`);
+                        const gridDiv = boardContainer?.querySelector('.grid-container');
+                        if (gridDiv) {
+                            this.renderGrid(gridDiv, boardGrid, 'board', colIndex, boardIndex);
                         }
                     }
                 }
